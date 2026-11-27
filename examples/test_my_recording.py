@@ -25,11 +25,15 @@ def main():
     ap.add_argument("--format", default="auto", choices=["auto","synthetic","spikeglx","nwb","openephys","blackrock","intan","plexon","plexon2"])
     ap.add_argument("--sorter", default="mountainsort5")
     ap.add_argument("--inspect-only", action="store_true", help="Only load + inspect, don't sort (best first step for a new format)")
+    ap.add_argument("--max-seconds", type=float, default=None, help="Huge file? Test on only the first N seconds (e.g. 300 = 5 min) before sorting the whole session")
     args = ap.parse_args()
 
     print(f"1) Loading {args.path} (format={args.format}) ...")
     rec = core.load_recording(args.path, args.format)
     print(f"   OK: {rec['num_channels']} channels, {rec['sampling_frequency']} Hz, {rec['duration_s']:.1f} s, id={rec['id']}")
+    if args.max_seconds and rec["duration_s"] > args.max_seconds:
+        rec = core.slice_recording(rec["id"], max_seconds=args.max_seconds)
+        print(f"   Sliced for quick test: first {rec['duration_s']:.0f} s, id={rec['id']}")
     print(f"   Sorters available: {core.list_sorters()}")
 
     if args.inspect_only:

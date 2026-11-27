@@ -60,6 +60,24 @@ python examples/test_my_recording.py --path session.pl2 --format auto --inspect-
 python examples/test_my_recording.py --path session.plx --format auto --sorter tridesclous2
 ```
 
+## Huge files (multi-GB / hours long) — the right test sequence
+
+Real sorting runs **locally, on the machine where the data lives** — not on Vercel, not in a chat upload.
+Vercel only hosts the static demo page; it cannot read your drive, has no GPU, and its functions time out
+long before a real sorter finishes. That's by design, same as Offline Sorter being a desktop app.
+
+For a huge session, never start with the full file:
+```bash
+# 1. Inspect only — lazy header read, does NOT load the whole file into RAM
+python examples/test_my_recording.py --path session.pl2 --format auto --inspect-only
+# 2. Sort just the first 5 minutes
+python examples/test_my_recording.py --path session.pl2 --format auto --sorter tridesclous2 --max-seconds 300
+# 3. Only when 5 min looks right: full session (expect sorting output to need several GB of free disk,
+#    and CPU sorting of hours of tetrode data to take a while — let it run)
+python examples/test_my_recording.py --path session.pl2 --format auto --sorter tridesclous2
+```
+Point `--path` at the file in place — do not copy a huge file into the repo folder.
+
 **GPU note:** Kilosort4 needs an NVIDIA GPU + CUDA. No GPU? MountainSort5 / Tridesclous2 are CPU and are the right first test anyway.
 
 ## B. Send a small file here

@@ -125,6 +125,30 @@ def preprocess_recording(recording_id, freq_min=300.0, freq_max=6000.0, referenc
     audit("preprocess_recording", {"recording_id": recording_id, "freq": [freq_min, freq_max]}, new_id)
     return asdict(info)
 
+def slice_recording(recording_id, max_seconds=None, channel_ids=None):
+    """Slice a recording for a quick test on huge files: first max_seconds and/or a subset of channels.
+    Returns a NEW recording_id. Essential for PLX/PL2 sessions that are hours long — test on 5 min first."""
+    if recording_id not in RECORDINGS:
+        raise ValueError(f"unknown recording_id {recording_id}")
+    src = RECORDINGS[recording_id]
+    new_id = _id("rec")
+    dur = min(src.duration_s, max_seconds) if max_seconds else src.duration_s
+    nch = len(channel_ids) if channel_ids else src.num_channels
+    info = RecordingInfo(id=new_id, path=src.path, format=src.format, num_channels=nch,
+        sampling_frequency=src.sampling_frequency, duration_s=dur,
+        num_samples=int(dur * src.sampling_frequency), preprocessed=src.preprocessed, parent_id=recording_id)
+    if HAS_SI and recording_id in _SI_RECORDINGS:
+        rec = _SI_RECORDINGS[recording_id]
+        if channel_ids:
+            rec = rec.channel_slice(channel_ids=[str(c) for c in channel_ids])
+        if max_seconds:
+            rec = rec.frame_slice(start_frame=0, end_frame=int(max_seconds * src.sampling_frequency))
+        _SI_RECORDINGS[new_id] = rec
+        info.num_channels = rec.get_num_channels()
+    RECORDINGS[new_id] = info
+    audit("slice_recording", {"recording_id": recording_id, "max_seconds": max_seconds, "channel_ids": channel_ids}, new_id)
+    return asdict(info)
+
 # ---------- Sorting ----------
 def list_sorters():
     if HAS_SI:

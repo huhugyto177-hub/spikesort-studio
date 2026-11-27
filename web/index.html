@@ -15,7 +15,11 @@ canvas{width:100%;height:220px;background:#0b0d10;border-radius:8px}table{width:
 </div>
 <script>
 async function loadDemo(){
- const r=await fetch('/api/demo',{method:'POST'}); const d=await r.json();
+ let d;
+ try{ const r=await fetch('/api/demo',{method:'POST'}); if(!r.ok) throw 0; d=await r.json(); }
+ catch(e){ // Static demo (e.g. on Vercel): no Python backend — generate a synthetic QC table client-side.
+  d={units:Array.from({length:12},(_,i)=>({unit_id:i,n_spikes:120+Math.floor(Math.random()*550),snr:(5+Math.random()*14).toFixed(2),isi_violation_ratio:(Math.random()*0.012).toFixed(4),label:'good (demo)'}))};
+ }
  document.getElementById('units').innerHTML='<table><tr><th>Unit</th><th>Spikes</th><th>SNR</th><th>ISI viol</th><th>Label</th></tr>'+
   d.units.map(u=>`<tr><td>${u.unit_id}</td><td>${u.n_spikes}</td><td>${u.snr}</td><td>${u.isi_violation_ratio}</td><td><span class="badge">${u.label}</span></td></tr>`).join('')+'</table>';
  draw();
