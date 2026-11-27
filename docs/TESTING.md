@@ -29,8 +29,36 @@ python examples/test_my_recording.py --path /path/to/your/data --format spikeglx
 ```
 
 Format flag: `spikeglx` (folder with .ap.bin/.meta) · `nwb` (.nwb file) · `openephys` (folder) ·
-`blackrock` (.ns5/.nev) · `intan` (.rhd/.rhs) · `plexon` (.plx/.pl2)
+`blackrock` (.ns5/.nev) · `intan` (.rhd/.rhs) · `plexon` (.plx) · `plexon2` (.pl2)
 For SpikeGLX, `--path` is the *folder* containing the .ap.bin, not the file itself in most setups.
+
+## Plexon (.plx / .pl2) + tetrodes — read this first
+
+.plx and .pl2 are **different formats with different readers** — the app auto-detects by suffix
+(`--format auto` works), but never pass a .pl2 as `plexon`.
+
+1. **Continuous data is the make-or-break question.** Spike sorting from raw needs the *continuous*
+   wideband / SPKC channels in the file. Many Plexon files contain only thresholded spike *snippets*
+   (waveforms cut at acquisition) + LFP — that's what Offline Sorter re-clusters, but a raw sorter
+   (MountainSort5 etc.) has no continuous trace to detect spikes from. In OFS terms: if your file has
+   continuous channels (WB/SPKC) you're fine; if it's snippets-only, tell us — snippet re-clustering
+   is a separate mode on the roadmap, not the raw pipeline.
+   The `--inspect-only` run tells us: check the channel count / stream it reports.
+2. **.pl2 caveat:** the PL2 reader (Neo Plexon2IO) needs Plexon's DLL (Neo tries to download it) and
+   is only partially lazy / occasionally needs retries opening. Windows is the smoothest path for .pl2.
+   .plx (versions 100–106) is pure-Python and the easier first test if you have both.
+3. **Sorter choice for tetrodes:** use `tridesclous2` (built for tetrodes/few channels) or
+   `mountainsort5`. Do **not** use Kilosort4 for tetrodes — it's designed for dense probes.
+4. **Known v0.1 limitation:** tetrode grouping / probe geometry isn't set yet, so channels are sorted
+   together rather than per-tetrode. Fine for a first load/QC test; per-tetrode sorting is a v0.2 item.
+
+```bash
+# Plexon first test — inspect only
+python examples/test_my_recording.py --path session.plx --format auto --inspect-only
+python examples/test_my_recording.py --path session.pl2 --format auto --inspect-only
+# Then sort (tetrode-appropriate sorter)
+python examples/test_my_recording.py --path session.plx --format auto --sorter tridesclous2
+```
 
 **GPU note:** Kilosort4 needs an NVIDIA GPU + CUDA. No GPU? MountainSort5 / Tridesclous2 are CPU and are the right first test anyway.
 

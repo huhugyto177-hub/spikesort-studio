@@ -79,11 +79,18 @@ def load_recording(path: str, format: str = "auto"):
         "openephys": lambda p: se.read_openephys(Path(p)),
         "blackrock": lambda p: se.read_blackrock(file_path=p),
         "intan": lambda p: se.read_intan(file_path=p),
-        "plexon": lambda p: se.read_plexon(file_path=p),
+        "plexon": lambda p: se.read_plexon(file_path=p),    # .plx (Neo PlexonIO, versions 100-106 tested)
+        "plexon2": lambda p: se.read_plexon2(file_path=p),  # .pl2 (Neo Plexon2IO, needs Plexon DLL — auto-downloaded by neo)
     }
     if format == "auto":
         # best-effort by suffix
-        fmt = "nwb" if str(path).endswith(".nwb") else "spikeglx"
+        s = str(path).lower()
+        if s.endswith(".pl2"): fmt = "plexon2"
+        elif s.endswith(".plx"): fmt = "plexon"
+        elif s.endswith(".nwb"): fmt = "nwb"
+        else: fmt = "spikeglx"
+    elif format == "plexon" and str(path).lower().endswith(".pl2"):
+        fmt = "plexon2"  # .plx and .pl2 are different formats with different readers — never mix them
     else:
         fmt = format
     rec_obj = loaders[fmt](path)

@@ -22,7 +22,7 @@ from spikesort import core
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--path", required=True)
-    ap.add_argument("--format", default="auto", choices=["auto","synthetic","spikeglx","nwb","openephys","blackrock","intan","plexon"])
+    ap.add_argument("--format", default="auto", choices=["auto","synthetic","spikeglx","nwb","openephys","blackrock","intan","plexon","plexon2"])
     ap.add_argument("--sorter", default="mountainsort5")
     ap.add_argument("--inspect-only", action="store_true", help="Only load + inspect, don't sort (best first step for a new format)")
     args = ap.parse_args()

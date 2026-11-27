@@ -21,7 +21,7 @@ def list_recordings() -> str:
 
 @mcp.tool()
 def load_recording(path: str, format: str = "auto") -> str:
-    """Load an electrophysiology recording. format: auto|synthetic|spikeglx|nwb|openephys|blackrock|intan|plexon. Use path='synthetic' for a demo."""
+    """Load an electrophysiology recording. format: auto|synthetic|spikeglx|nwb|openephys|blackrock|intan|plexon (.plx)|plexon2 (.pl2). auto detects .plx/.pl2 by suffix. Use path='synthetic' for a demo."""
     return json.dumps(core.load_recording(path, format), indent=2)
 
 @mcp.tool()
