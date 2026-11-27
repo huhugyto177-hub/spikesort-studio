@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SpikeSort Studio</title>
+<style>
+body{font-family:system-ui;margin:0;background:#0f1115;color:#e6e6e6}header{padding:12px 16px;background:#171a21;display:flex;justify-content:space-between}
+button{background:#2563eb;color:#fff;border:0;padding:8px 14px;border-radius:8px;cursor:pointer}
+.grid{display:grid;grid-template-columns:220px 1fr 340px;gap:12px;padding:12px}.card{background:#171a21;border:1px solid #262a35;border-radius:12px;padding:12px}
+canvas{width:100%;height:220px;background:#0b0d10;border-radius:8px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid #262a35;text-align:left}
+.badge{padding:2px 8px;border-radius:999px;background:#14532d;font-size:12px}.muted{color:#9aa3af}
+</style></head><body>
+<header><strong>⚡ SpikeSort Studio</strong><span class="muted">Offline Sorter-like · MCP-ready for Claude / Codex / Grok / Muse</span>
+<button onclick="loadDemo()">Load synthetic demo</button></header>
+<div class="grid">
+ <div class="card"><h3>Session</h3><p class="muted">Timeline · Channels · Sortings</p><p>32 ch · 30 kHz · Neuropixels-style demo</p><p class="muted">Agent audit log: every MCP merge/label is recorded and undoable.</p></div>
+ <div class="card"><h3>Waveforms + Feature Space (PCA)</h3><canvas id="wf"></canvas><p class="muted">Waveform overlay + template (top) · PCA scatter with lasso/box/template sort in v0.2 · ISI / ACG / Clusters-vs-Time below</p><canvas id="pca" style="height:180px"></canvas></div>
+ <div class="card"><h3>Units & QC</h3><div id="units"><p class="muted">Click “Load synthetic demo” — or ask your agent via MCP to run sorting.</p></div></div>
+</div>
+<script>
+async function loadDemo(){
+ const r=await fetch('/api/demo',{method:'POST'}); const d=await r.json();
+ document.getElementById('units').innerHTML='<table><tr><th>Unit</th><th>Spikes</th><th>SNR</th><th>ISI viol</th><th>Label</th></tr>'+
+  d.units.map(u=>`<tr><td>${u.unit_id}</td><td>${u.n_spikes}</td><td>${u.snr}</td><td>${u.isi_violation_ratio}</td><td><span class="badge">${u.label}</span></td></tr>`).join('')+'</table>';
+ draw();
+}
+function draw(){
+ const c=document.getElementById('wf'),x=c.getContext('2d');c.width=c.offsetWidth;c.height=220;x.strokeStyle='#60a5fa';
+ for(let u=0;u<6;u++){x.beginPath();for(let i=0;i<60;i++){const y=110+u*8-Math.exp(-((i-20)**2)/50)*(50-u*5)+ (Math.random()*4-2); i?x.lineTo(i*6,y):x.moveTo(i*6,y)}x.stroke()}
+ const p=document.getElementById('pca'),y=p.getContext('2d');p.width=p.offsetWidth;p.height=180;
+ const cols=['#f87171','#60a5fa','#34d399','#fbbf24','#a78bfa','#f472b6'];
+ for(let k=0;k<6;k++){y.fillStyle=cols[k];for(let i=0;i<120;i++){const cx=80+k*90,cy=90+((k%2)*30-15);y.fillRect(cx+(Math.random()*50-25),cy+(Math.random()*40-20),3,3)}}
+}
+</script></body></html>

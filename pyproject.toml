@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spikesort-studio"
+version = "0.1.0"
+description = "Offline-Sorter-like spike sorting app for humans and AI agents (MCP)"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "mcp>=1.10",  # code supports both mcp 1.x FastMCP and 2.x MCPServer
+]
+
+[project.optional-dependencies]
+full = [
+  "spikeinterface[full]>=0.100",
+  "probeinterface",
+  "mountainsort5",
+  "fastapi",
+  "uvicorn",
+]
+web = ["fastapi", "uvicorn"]
+dev = ["pytest"]
+
+[project.scripts]
+spikesort = "spikesort.cli:main"
+spikesort-mcp = "spikesort.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

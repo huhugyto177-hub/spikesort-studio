@@ -1,0 +1,1 @@
+{"_comment":"Generic MCP config — Codex / Cursor / Windsurf / Grok / Muse (stdio) and Muse (http)","http_for_muse_and_remote_agents":{"start_server_first":"python -m spikesort.mcp_server --transport streamable-http --port 8001","url":"http://127.0.0.1:8001/mcp"},"stdio":{"mcpServers":{"spikesort-studio":{"args":["-m","spikesort.mcp_server"],"command":"python"}}}}
