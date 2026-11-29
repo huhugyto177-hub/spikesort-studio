@@ -21,15 +21,26 @@ def list_recordings() -> str:
 
 @mcp.tool()
 def load_recording(path: str, format: str = "auto") -> str:
-    """Load an electrophysiology recording. format: auto|synthetic|spikeglx|nwb|openephys|blackrock|intan|plexon (.plx)|plexon2 (.pl2). auto detects .plx/.pl2 by suffix. Use path='synthetic' for a demo."""
+    """Load one recording. format=auto detects Plexon, SpikeGLX, Open Ephys, Blackrock, Intan, NWB, Neuralynx, Tucker-Davis, Axon, Spike2, EDF, NeuroExplorer, Alpha Omega, Axona, MCS, MEArec, MaxWell, Biocam, NIX, MDA, SpikeGadgets, and Zarr. Use path='synthetic' for a demo. Prefer open_session, which also imports stored spikes and writes annotations/session.json."""
     return json.dumps(core.load_recording(path, format), indent=2)
 
 @mcp.tool()
+def list_formats() -> str:
+    """List acquisition systems and file suffixes this build can open."""
+    return json.dumps(core.list_formats(), indent=2)
+
+@mcp.tool()
+def open_session(path: str, format: str = "auto") -> str:
+    """Open a file the way the desktop app does: load, import stored spikes, label units, and write annotations/session.json. If this process already has the file, the loaded session is reused."""
+    return json.dumps(core.open_session(path, format), indent=2)
+
+@mcp.tool()
 def inspect_recording(recording_id: str) -> str:
-    """Inspect a recording: channels, sampling rate, duration, stats."""
-    r = core.RECORDINGS.get(recording_id)
-    if not r: return json.dumps({"error": f"unknown recording_id {recording_id}"})
-    return json.dumps(core.asdict(r), indent=2)
+    """Inspect a recording: sampling rate, duration, continuous streams (LFP, wideband), and whether raw sorting applies."""
+    try:
+        return json.dumps(core.describe_recording(recording_id), indent=2)
+    except ValueError as exc:
+        return json.dumps({"error": str(exc)})
 
 @mcp.tool()
 def preprocess_recording(recording_id: str, freq_min: float = 300.0, freq_max: float = 6000.0, reference: str = "global", remove_bad_channels: bool = True) -> str:
@@ -88,9 +99,51 @@ def label_units(sorting_id: str, unit_ids: list[str], label: str, dry_run: bool 
     return json.dumps(core.label_units(sorting_id, [str(u) for u in unit_ids], label, dry_run), indent=2)
 
 @mcp.tool()
-def export_sorting(sorting_id: str, format: str = "csv", output_path: str | None = None) -> str:
-    """Export sorting. format: csv | phy | nwb | npy | mat."""
-    return json.dumps(core.export_sorting(sorting_id, format, output_path), indent=2)
+def export_sorting(sorting_id: str, format: str = "csv", output_path: str | None = None, include_noise: bool = False, include_waveforms: bool = False, include_pca: bool = False, t_start: float | None = None, t_end: float | None = None, include_lfp: bool = False) -> str:
+    """Export spike times. format: csv|units|json|npy|npz|mat|xlsx|phy. Default file name is <recording>_sorted. Omit t_start and t_end to export the whole recording. Noise, waveforms, PCA, and LFP stay out unless requested."""
+    return json.dumps(core.export_sorting(sorting_id, format, output_path, include_noise, include_waveforms, include_pca, t_start, t_end, include_lfp), indent=2)
+
+@mcp.tool()
+def list_continuous(recording_id: str) -> str:
+    """List continuous streams (LFP, wideband, high-pass) with channel names, sampling rate, and duration."""
+    return json.dumps(core.list_continuous(recording_id), indent=2)
+
+@mcp.tool()
+def read_continuous(recording_id: str, stream: str = "0", channel: str = "0", t_start: float = 0.0, t_stop: float | None = None, max_points: int = 2000) -> str:
+    """Read one continuous channel. stream and channel are an index or a name. t_stop defaults to 2 seconds after t_start. max_points downsamples the arrays."""
+    return json.dumps(core.read_continuous(recording_id, stream, channel, t_start, t_stop, max_points), indent=2)
+
+@mcp.tool()
+def combine_units(sorting_id: str, unit_ids: list[str]) -> str:
+    """Combine units on the same channel into one unit, keeping this sorting id."""
+    return json.dumps(core.combine_units(sorting_id, [str(u) for u in unit_ids]), indent=2)
+
+@mcp.tool()
+def list_events(recording_id: str) -> str:
+    """List TTL / digital event channels in a recording, with event counts."""
+    return json.dumps(core.list_events(recording_id), indent=2)
+
+@mcp.tool()
+def unit_peth(sorting_id: str, unit_id: str, event_index: int, pre_s: float = 1.0, post_s: float = 2.0, bin_s: float = 0.05) -> str:
+    """Peri-event time histogram: one unit's rate aligned to a TTL channel. event_index comes from list_events."""
+    return json.dumps(core.unit_peth(sorting_id, unit_id, event_index, pre_s, post_s, bin_s), indent=2)
+
+@mcp.tool()
+def channel_pca(sorting_id: str, channel: str, per_unit: int = 180) -> str:
+    """3-component PCA of snippets on one channel. Each unit's points are [pc1, pc2, pc3]."""
+    return json.dumps(core.channel_pca(sorting_id, channel, per_unit), indent=2)
+
+@mcp.tool()
+def train_identifier(sorting_id: str) -> str:
+    """Train the Elman RNN on annotations/teacher.json and save every weight to annotations/identifier_rnn.npz."""
+    from . import identifier
+    return json.dumps(identifier.train_identifier(sorting_id), indent=2)
+
+@mcp.tool()
+def apply_identifier(sorting_id: str) -> str:
+    """Label units with the saved RNN. Labels already in teacher.json are kept."""
+    from . import identifier
+    return json.dumps(identifier.apply_identifier(sorting_id), indent=2)
 
 @mcp.prompt()
 def sort_session_end_to_end() -> str:

@@ -1,34 +1,1497 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SpikeSort Studio</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SpikeSort Studio</title>
 <style>
-body{font-family:system-ui;margin:0;background:#0f1115;color:#e6e6e6}header{padding:12px 16px;background:#171a21;display:flex;justify-content:space-between}
-button{background:#2563eb;color:#fff;border:0;padding:8px 14px;border-radius:8px;cursor:pointer}
-.grid{display:grid;grid-template-columns:220px 1fr 340px;gap:12px;padding:12px}.card{background:#171a21;border:1px solid #262a35;border-radius:12px;padding:12px}
-canvas{width:100%;height:220px;background:#0b0d10;border-radius:8px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid #262a35;text-align:left}
-.badge{padding:2px 8px;border-radius:999px;background:#14532d;font-size:12px}.muted{color:#9aa3af}
-</style></head><body>
-<header><strong>⚡ SpikeSort Studio</strong><span class="muted">Offline Sorter-like · MCP-ready for Claude / Codex / Grok / Muse</span>
-<button onclick="loadDemo()">Load synthetic demo</button></header>
-<div class="grid">
- <div class="card"><h3>Session</h3><p class="muted">Timeline · Channels · Sortings</p><p>32 ch · 30 kHz · Neuropixels-style demo</p><p class="muted">Agent audit log: every MCP merge/label is recorded and undoable.</p></div>
- <div class="card"><h3>Waveforms + Feature Space (PCA)</h3><canvas id="wf"></canvas><p class="muted">Waveform overlay + template (top) · PCA scatter with lasso/box/template sort in v0.2 · ISI / ACG / Clusters-vs-Time below</p><canvas id="pca" style="height:180px"></canvas></div>
- <div class="card"><h3>Units & QC</h3><div id="units"><p class="muted">Click “Load synthetic demo” — or ask your agent via MCP to run sorting.</p></div></div>
+  :root { color-scheme: dark; --bg: #0c0e13; --panel: #141820; --line: rgba(255,255,255,0.08); --text: #e8ebf2; --muted: #8b93a7; --accent: #3b82f6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { height: 48px; display: flex; align-items: center; gap: 18px; padding: 0 16px; background: #10141b; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand strong { font-size: 14px; letter-spacing: 0.01em; }
+  .brand span, header .status { color: var(--muted); font-size: 12px; }
+  header .status { margin-left: auto; max-width: 42%; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .totals { display: flex; gap: 6px; }
+  .pill { font-size: 11px; font-weight: 650; letter-spacing: 0.02em; padding: 3px 8px; border-radius: 999px; background: #1c2230; color: var(--muted); }
+  .pill.good { color: #b6f5d0; background: #143524; }
+  .pill.mua { color: #fde68a; background: #3a2e12; }
+  .pill.noise { color: #fecaca; background: #3f1d24; }
+  .workspace { display: grid; grid-template-columns: 240px minmax(0, 1fr) 340px; height: calc(100vh - 48px); }
+  .rail, .stage { min-height: 0; min-width: 0; }
+  .rail { display: flex; flex-direction: column; border-right: 1px solid var(--line); background: #10141b; }
+  .rail.units { border-right: 0; border-left: 1px solid var(--line); }
+  .rail-block { padding: 12px 12px 8px; border-bottom: 1px solid var(--line); }
+  .kicker { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  label { display: block; margin: 8px 0 4px; color: var(--muted); font-size: 11px; }
+  input, select { width: 100%; background: #0b0d12; color: var(--text); border: 1px solid #2a3142; border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+  button { background: var(--accent); color: white; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-weight: 650; font-size: 12px; }
+  button.secondary { background: #1c2330; color: var(--text); border: 1px solid #2e384c; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .progress { height: 4px; background: #0b0d12; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .progress div { height: 100%; width: 0; background: var(--accent); }
+  .session-line { margin-top: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .session-note { margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.35; }
+  .channel-scroll { flex: 1; overflow: auto; padding: 8px; }
+  .channels { display: flex; flex-direction: column; gap: 2px; }
+  .channels button { display: flex; justify-content: space-between; align-items: center; width: 100%; background: transparent; color: #d5dbe8; border: 0; border-radius: 6px; padding: 7px 8px; font-weight: 600; text-align: left; }
+  .channels button.active { background: #1d4ed8; color: white; }
+  .channels button .count { color: var(--muted); font-size: 11px; font-weight: 550; }
+  .channels button.active .count { color: #dbe7ff; }
+  .channels button.reviewed .count { color: #86efac; }
+  tr.picked { background: #1a2436; }
+  .stage { display: grid; grid-template-rows: minmax(0, 1fr) 176px; gap: 8px; padding: 8px; }
+  .stage-top, .bottom-plots { display: grid; gap: 8px; min-height: 0; }
+  .stage-top { grid-template-columns: minmax(250px, 400px) minmax(0, 1fr); }
+  .bottom-plots { grid-template-columns: 1fr 1fr; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 10px; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .panel-head h2 { margin: 0; font-size: 13px; font-weight: 650; }
+  .muted { color: var(--muted); font-size: 11px; }
+  canvas { width: 100%; background: #0b0d12; border-radius: 8px; display: block; }
+  .square { width: min(100%, 400px); aspect-ratio: 1 / 1; position: relative; margin: 0 auto; }
+  .square canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  .square canvas.dragging { cursor: grabbing; }
+  .zoombar { display: flex; align-items: center; gap: 4px; }
+  .zoombar button { background: #1c2330; color: var(--text); border: 1px solid #2e384c; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 650; }
+  #wf { flex: 1; min-height: 0; height: 0; }
+  #isi, #raster { flex: 1; min-height: 0; height: 120px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 6px; max-height: 52px; overflow: auto; }
+  .legend button { background: transparent; color: #d5dbe8; border: 0; padding: 2px 6px; font-weight: 550; font-size: 11px; border-radius: 999px; }
+  .legend button.active { color: white; background: #1d4ed8; }
+  .swatch, .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  .unit-scroll { flex: 1; overflow: auto; padding: 0 8px 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  th { position: sticky; top: 0; background: #10141b; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  th, td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.selected { background: #182236; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #1a2130; }
+  .badge { padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .badge.good { background: #143524; color: #b6f5d0; }
+  .badge.mua { background: #3a2e12; color: #fde68a; }
+  .badge.noise, .badge.artifact { background: #3f1d24; color: #fecaca; }
+  .hint { margin: 8px 12px 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+  @media (max-width: 1080px) {
+    body { overflow: auto; height: auto; }
+    .workspace { grid-template-columns: 1fr; height: auto; }
+    .rail { border: 0; border-bottom: 1px solid var(--line); }
+    .stage { grid-template-rows: auto auto; }
+    .stage-top, .bottom-plots { grid-template-columns: 1fr; }
+    #wf { height: 220px; flex: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><strong>SpikeSort Studio</strong><span>Unit review</span></div>
+  <div class="totals" id="totals"></div>
+  <span class="status" id="status">Ready</span>
+</header>
+<div class="workspace">
+  <aside class="rail">
+    <div class="rail-block">
+      <p class="kicker">Recording</p>
+      <label for="path">File</label>
+      <input id="path" value="D:\H029_lever_2s_8s_20131101.plx">
+      <label for="format">Format</label>
+      <select id="format">
+        <option value="auto">Auto</option>
+        <option value="plexon">Plexon .plx</option>
+        <option value="plexon2">Plexon .pl2</option>
+        <option value="nwb">NWB</option>
+        <option value="spikeglx">SpikeGLX folder</option>
+        <option value="openephys">Open Ephys folder</option>
+        <option value="blackrock">Blackrock</option>
+        <option value="intan">Intan</option>
+      </select>
+      <div class="actions" style="margin-top:8px">
+        <button id="openBtn" onclick="openFile()">Open</button>
+        <button class="secondary" onclick="loadDemo()">Demo</button>
+      </div>
+      <div id="progressWrap" class="progress" hidden><div id="progressBar"></div></div>
+      <div id="session"></div>
+    </div>
+    <div class="channel-scroll">
+      <p class="kicker">Channels</p>
+      <div id="channels" class="channels"></div>
+    </div>
+    <div class="rail-block">
+      <p class="kicker">Raw sort</p>
+      <p class="muted" id="sortHelp">Needs a wideband or SPKC stream.</p>
+      <div class="row">
+        <div>
+          <label for="sorter">Sorter</label>
+          <select id="sorter">
+            <option value="tridesclous2">Tridesclous2</option>
+            <option value="mountainsort5">MountainSort5</option>
+            <option value="spykingcircus2">SpykingCircus2</option>
+          </select>
+        </div>
+        <div>
+          <label for="seconds">Seconds</label>
+          <input id="seconds" type="number" min="10" step="10" value="300">
+        </div>
+      </div>
+      <div class="actions" style="margin-top:8px">
+        <button id="sortBtn" disabled onclick="runSort()">Run sorter</button>
+      </div>
+    </div>
+  </aside>
+  <main class="stage">
+    <div class="stage-top">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>PCA</h2>
+          <span class="zoombar">
+            <button type="button" onclick="zoomPca(1/1.35)" title="Zoom out">−</button>
+            <button type="button" onclick="zoomPca(1.35)" title="Zoom in">+</button>
+            <button type="button" onclick="resetPca()" title="Fit the channel">Fit</button>
+            <span class="muted" id="pcaHint">Select a channel</span>
+          </span>
+        </div>
+        <div class="square"><canvas id="pca"></canvas></div>
+        <div class="legend" id="legend"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2 id="plotTitle">Waveforms</h2>
+          <span class="zoombar">
+            <button type="button" onclick="zoomWf(1/1.35)" title="Zoom out the amplitude axis">Y−</button>
+            <button type="button" onclick="zoomWf(1.35)" title="Zoom in the amplitude axis">Y+</button>
+            <button type="button" onclick="resetWf()" title="Fit the amplitude">Fit</button>
+            <span class="muted" id="plotHint">mV · ms</span>
+          </span>
+        </div>
+        <canvas id="wf"></canvas>
+      </section>
+    </div>
+    <div class="bottom-plots">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>ISI</h2>
+          <span class="muted" id="isiHint">0–50 ms · red bars are under 2 ms</span>
+        </div>
+        <canvas id="isi"></canvas>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Spike train</h2>
+          <span class="muted" id="trainHint">entire session</span>
+        </div>
+        <canvas id="raster"></canvas>
+      </section>
+    </div>
+  </main>
+  <aside class="rail units">
+    <div class="rail-block">
+      <p class="kicker">Units</p>
+      <div class="actions">
+        <button class="secondary" id="goodBtn" disabled onclick="labelSelected('good')">Good</button>
+        <button class="secondary" id="noiseBtn" disabled onclick="labelSelected('noise')">Noise</button>
+        <button class="secondary" id="muaBtn" disabled onclick="labelSelected('mua')">MUA</button>
+        <button class="secondary" id="oneBtn" disabled onclick="mergePicked()">One unit</button>
+        <button class="secondary" id="doneBtn" disabled onclick="markChannelDone()">Channel done</button>
+        <button id="trainBtn" disabled onclick="trainModel()">Train</button>
+        <button class="secondary" id="autoBtn" disabled onclick="applyModel()">Apply model</button>
+        <button class="secondary" id="exportBtn" disabled onclick="exportCsv()">Export</button>
+      </div>
+      <p class="hint" id="reviewHint">Shift-click units that are one neuron, then One unit. Good or Noise records your label. Channel done moves on. Train unlocks after every channel is reviewed.</p>
+    </div>
+    <div class="unit-scroll" id="units"><p class="muted" style="padding:8px">No units yet.</p></div>
+  </aside>
 </div>
 <script>
-async function loadDemo(){
- let d;
- try{ const r=await fetch('/api/demo',{method:'POST'}); if(!r.ok) throw 0; d=await r.json(); }
- catch(e){ // Static demo (e.g. on Vercel): no Python backend — generate a synthetic QC table client-side.
-  d={units:Array.from({length:12},(_,i)=>({unit_id:i,n_spikes:120+Math.floor(Math.random()*550),snr:(5+Math.random()*14).toFixed(2),isi_violation_ratio:(Math.random()*0.012).toFixed(4),label:'good (demo)'}))};
- }
- document.getElementById('units').innerHTML='<table><tr><th>Unit</th><th>Spikes</th><th>SNR</th><th>ISI viol</th><th>Label</th></tr>'+
-  d.units.map(u=>`<tr><td>${u.unit_id}</td><td>${u.n_spikes}</td><td>${u.snr}</td><td>${u.isi_violation_ratio}</td><td><span class="badge">${u.label}</span></td></tr>`).join('')+'</table>';
- draw();
+let recordingId = null;
+let sortingId = null;
+let units = [];
+let selected = null;
+let picked = [];
+let busy = false;
+let pcaData = null;
+let notes = { file: "", seeded: false, labels: {}, merges: [], reviewed: [], model: null };
+const previewCache = {};
+const channelWaveCache = {};
+let selectToken = 0;
+let pcaView = null;
+let wfZoomY = 1;
+let wfMeta = { ms: 0, unit: "mV" };
+const MODEL_FEATURES = ["log10_spikes", "firing_rate_hz", "snr", "snr_missing", "isi_violation", "pca_origin", "pca_compact", "nn_isolation", "unit_code_0"];
+const WAVE_CAP = 200;
+const NOTE_URLS = ["/api/annotations", "http://127.0.0.1:8010/annotations"];
+
+function setStatus(text) { document.getElementById("status").textContent = text; }
+function setBusy(on) {
+  busy = on;
+  document.getElementById("openBtn").disabled = on;
+  document.getElementById("sortBtn").disabled = on || !recordingId;
+  const channels = new Set(units.map(u => u.channel).filter(Boolean));
+  const reviewed = (notes.reviewed || []).length;
+  document.getElementById("goodBtn").disabled = on || !sortingId;
+  document.getElementById("noiseBtn").disabled = on || !sortingId;
+  document.getElementById("muaBtn").disabled = on || !sortingId;
+  document.getElementById("oneBtn").disabled = on || !sortingId;
+  document.getElementById("doneBtn").disabled = on || !sortingId || !pcaData;
+  document.getElementById("exportBtn").disabled = on || !sortingId;
+  document.getElementById("trainBtn").disabled = on || !sortingId || !channels.size || reviewed < channels.size;
+  document.getElementById("autoBtn").disabled = on || !sortingId || !notes.model;
+  const hint = document.getElementById("reviewHint");
+  if (hint && channels.size) {
+    hint.textContent = `Reviewed ${reviewed} of ${channels.size}. Shift-click units that are one neuron, then One unit. Good or Noise records your label. Train unlocks after every channel is reviewed.`;
+  }
 }
-function draw(){
- const c=document.getElementById('wf'),x=c.getContext('2d');c.width=c.offsetWidth;c.height=220;x.strokeStyle='#60a5fa';
- for(let u=0;u<6;u++){x.beginPath();for(let i=0;i<60;i++){const y=110+u*8-Math.exp(-((i-20)**2)/50)*(50-u*5)+ (Math.random()*4-2); i?x.lineTo(i*6,y):x.moveTo(i*6,y)}x.stroke()}
- const p=document.getElementById('pca'),y=p.getContext('2d');p.width=p.offsetWidth;p.height=180;
- const cols=['#f87171','#60a5fa','#34d399','#fbbf24','#a78bfa','#f472b6'];
- for(let k=0;k<6;k++){y.fillStyle=cols[k];for(let i=0;i<120;i++){const cx=80+k*90,cy=90+((k%2)*30-15);y.fillRect(cx+(Math.random()*50-25),cy+(Math.random()*40-20),3,3)}}
+
+function notesKey() {
+  return "spikesort.notes." + document.getElementById("path").value.trim().toLowerCase();
 }
-</script></body></html>
+
+function applyNotes() {
+  units.forEach(u => {
+    if (notes.labels[u.unit_id]) u.label = notes.labels[u.unit_id];
+  });
+}
+
+async function loadNotes() {
+  const path = document.getElementById("path").value.trim();
+  let remote = null;
+  for (const url of NOTE_URLS) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) continue;
+      remote = await r.json();
+      if (remote && remote.labels) break;
+    } catch (err) { /* the other store may be up */ }
+  }
+  const local = JSON.parse(localStorage.getItem(notesKey()) || "null");
+  const sameFile = remote && String(remote.file || "").toLowerCase() === path.toLowerCase();
+  notes = sameFile ? remote : (local || { file: path, seeded: false, labels: {}, merges: [], reviewed: [], model: null });
+  notes.labels = notes.labels || {};
+  notes.merges = notes.merges || [];
+  notes.reviewed = notes.reviewed || [];
+  notes.file = path;
+  if (!notes.seeded && path.toLowerCase().endsWith("h029_lever_2s_8s_20131101.plx")) {
+    if (!notes.labels["SPK01#1"]) notes.labels["SPK01#1"] = "good";
+    if (!notes.labels["SPK01#3"]) notes.labels["SPK01#3"] = "good";
+    const joined = notes.merges.some(g => g.includes("SPK01#1") && g.includes("SPK01#3"));
+    if (!joined) notes.merges.push(["SPK01#1", "SPK01#3"]);
+    notes.seeded = true;
+  }
+  localStorage.setItem(notesKey(), JSON.stringify(notes));
+}
+
+async function saveNotes() {
+  notes.file = document.getElementById("path").value.trim();
+  localStorage.setItem(notesKey(), JSON.stringify(notes));
+  for (const url of NOTE_URLS) {
+    try {
+      const r = await fetch(url, {
+        method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(notes)
+      });
+      if (r.ok) return;
+    } catch (err) { /* try the next store */ }
+  }
+}
+
+async function syncTeacherLabels() {
+  const groups = {};
+  Object.entries(notes.labels).forEach(([id, label]) => {
+    const u = units.find(x => x.unit_id === id);
+    if (!u || u.label === label) return;
+    (groups[label] || (groups[label] = [])).push(id);
+  });
+  let changed = false;
+  for (const [label, ids] of Object.entries(groups)) {
+    const r = await fetch(`/api/sortings/${sortingId}/label`, {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ unit_ids: ids, label })
+    });
+    changed = changed || r.ok;
+  }
+  if (!changed) return;
+  const r = await fetch(`/api/sortings/${sortingId}/units`);
+  if (r.ok) units = await r.json();
+  applyNotes();
+}
+
+async function poll(job) {
+  for (;;) {
+    const r = await fetch("/api/jobs/" + job.id);
+    const j = await r.json();
+    const wrap = document.getElementById("progressWrap");
+    const bar = document.getElementById("progressBar");
+    const pct = Math.round((j.progress || 0) * 100);
+    wrap.hidden = false;
+    bar.style.width = pct + "%";
+    setStatus(`${j.message || j.status} ${pct}%`);
+    if (j.status === "done") { wrap.hidden = true; return j.result; }
+    if (j.status === "error") throw new Error(j.message || "Job failed");
+    await new Promise(res => setTimeout(res, 1000));
+  }
+}
+
+function showSession(rec, snippets) {
+  recordingId = rec.id;
+  selected = null;
+  sortingId = (snippets && snippets.sorting_id) ? snippets.sorting_id : null;
+  window.canSort = !!rec.sortable;
+  document.getElementById("sortBtn").disabled = busy || !recordingId;
+  sessionStorage.setItem("spikesort.recordingId", rec.id);
+  const hours = (rec.duration_s / 3600);
+  const dur = rec.duration_s >= 3600 ? hours.toFixed(2) + " h" : Math.round(rec.duration_s) + " s";
+  const stream = (rec.streams && rec.streams[0]) ? rec.streams[0].name : rec.format;
+  document.getElementById("session").innerHTML =
+    `<div class="session-line">${rec.num_channels} ch · ${Math.round(rec.sampling_frequency)} Hz · ${dur}</div>
+     <div class="session-note">${stream}${rec.sortable ? "" : " · snippets in the file"}</div>`;
+  document.getElementById("sortHelp").textContent = rec.sortable
+    ? "Wideband stream is available."
+    : `This stream is ${Math.round(rec.sampling_frequency)} Hz. Sorting needs about 20–40 kHz. Click Run sorter for details.`;
+  if (sortingId && snippets) {
+    sessionStorage.setItem("spikesort.sortingId", sortingId);
+    const labeled = snippets.auto_labels;
+    setStatus(labeled
+      ? `Labeled ${labeled.good} good, ${labeled.mua} MUA, ${labeled.noise} noise`
+      : `${snippets.n_units} snippet units, ${snippets.n_spikes.toLocaleString()} spikes`);
+  }
+}
+
+async function restoreSession() {
+  await loadNotes();
+  let saved = sessionStorage.getItem("spikesort.sortingId") || notes.sorting_id;
+  if (!saved) return;
+  let probe = await fetch(`/api/sortings/${saved}/units`);
+  if (!probe.ok && notes.sorting_id && notes.sorting_id !== saved) {
+    saved = notes.sorting_id;
+    probe = await fetch(`/api/sortings/${saved}/units`);
+  }
+  if (!probe.ok) return;
+  sortingId = saved;
+  sessionStorage.setItem("spikesort.sortingId", sortingId);
+  units = await probe.json();
+  applyNotes();
+  await syncTeacherLabels();
+  try {
+    const recs = await (await fetch("/api/recordings")).json();
+    const path = document.getElementById("path").value.trim().toLowerCase();
+    const savedId = sessionStorage.getItem("spikesort.recordingId");
+    const rec = recs.find(r => r.id === savedId)
+      || recs.find(r => String(r.path || "").toLowerCase() === path)
+      || recs.find(r => r.format !== "synthetic")
+      || recs[0];
+    if (rec) {
+      recordingId = rec.id;
+      window.canSort = rec.format !== "synthetic" && rec.sampling_frequency >= 10000;
+      document.getElementById("sortBtn").disabled = false;
+      const hours = rec.duration_s / 3600;
+      const dur = rec.duration_s >= 3600 ? hours.toFixed(2) + " h" : Math.round(rec.duration_s) + " s";
+      document.getElementById("session").innerHTML =
+        `<div class="session-line">${rec.num_channels} ch · ${Math.round(rec.sampling_frequency)} Hz · ${dur}</div>
+         <div class="session-note">${rec.format}${window.canSort ? "" : " · snippets in the file"}</div>`;
+      document.getElementById("sortHelp").textContent = window.canSort
+        ? "Wideband stream is available."
+        : `This stream is ${Math.round(rec.sampling_frequency)} Hz. Sorting needs about 20–40 kHz.`;
+    }
+  } catch (err) { /* the unit plots can still load */ }
+  await loadPca(units[0] && units[0].channel);
+  const merged = (pcaData && pcaData.groups || []).find(g => g.members && g.members.length > 1 && g.label === "good");
+  if (merged) await selectUnit(merged.unit_id);
+  else if (units[0]) await selectUnit(units[0].unit_id);
+}
+
+async function openFile() {
+  const path = document.getElementById("path").value.trim();
+  const format = document.getElementById("format").value;
+  setBusy(true);
+  setStatus("Opening…");
+  try {
+    const res = await fetch("/api/load", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ path, format }) });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.detail || "Could not open");
+    const result = await poll(body);
+    showSession(result.recording, result.snippets);
+    if (sortingId) await refreshUnits();
+    else document.getElementById("units").innerHTML = "<p class='muted'>No spike snippets in this file.</p>";
+  } catch (err) {
+    setStatus(err.message);
+    document.getElementById("session").innerHTML = `<div class="callout warn">${err.message}</div>`;
+  } finally { setBusy(false); }
+}
+
+async function loadDemo() {
+  setBusy(true);
+  try {
+    const r = await fetch("/api/demo", { method: "POST" });
+    const d = await r.json();
+    showSession(d.recording, null);
+    sortingId = d.sorting_id;
+    units = d.units;
+    renderUnits();
+    if (units.length) await selectUnit(String(units[0].unit_id));
+    setStatus("Synthetic demo loaded");
+  } catch (err) { setStatus(err.message); }
+  finally { setBusy(false); }
+}
+
+async function runSort() {
+  if (!recordingId) {
+    setStatus("Open a recording first.");
+    return;
+  }
+  if (!window.canSort) {
+    const msg = "This continuous stream is too slow to spike-sort. It needs a wideband or SPKC recording, usually 20–40 kHz. The units already listed are the spike snippets saved in the file.";
+    document.getElementById("sortHelp").textContent = msg;
+    setStatus(msg);
+    return;
+  }
+  setBusy(true);
+  try {
+    const sorter = document.getElementById("sorter").value;
+    const max_seconds = Number(document.getElementById("seconds").value);
+    const res = await fetch(`/api/recordings/${recordingId}/sort`, {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ sorter, max_seconds })
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.detail || "Sort failed");
+    const result = await poll(body);
+    sortingId = result.sorting_id;
+    setStatus(`Sorter finished: ${result.n_units} units`);
+    await refreshUnits();
+  } catch (err) { setStatus(err.message); }
+  finally { setBusy(false); }
+}
+
+async function refreshUnits() {
+  const r = await fetch(`/api/sortings/${sortingId}/units`);
+  units = await r.json();
+  applyNotes();
+  renderUnits();
+  if (!selected && units.length) selectUnit(units[0].unit_id);
+}
+
+function renderTotals() {
+  const box = document.getElementById("totals");
+  if (!box) return;
+  const counts = { good: 0, mua: 0, noise: 0 };
+  units.forEach(u => { if (counts[u.label] != null) counts[u.label]++; });
+  counts.good = Math.max(0, counts.good - hiddenGoodCount());
+  box.innerHTML = units.length
+    ? `<span class="pill good">${counts.good} good</span><span class="pill mua">${counts.mua} MUA</span><span class="pill noise">${counts.noise} noise</span>`
+    : "";
+}
+
+const NOISE_GREY = "#94a3b8";
+const channelGroups = {};
+
+function displayColor(u) {
+  if (!u || u.label !== "good") return NOISE_GREY;
+  return u.color || "#60a5fa";
+}
+
+function clusterStats(points) {
+  if (!points || !points.length) return { mx: 0, my: 0, rad: 0 };
+  let mx = 0, my = 0;
+  points.forEach(p => { mx += p[0]; my += p[1]; });
+  mx /= points.length;
+  my /= points.length;
+  let rad = 0;
+  points.forEach(p => { rad += Math.hypot(p[0] - mx, p[1] - my); });
+  return { mx, my, rad: rad / points.length };
+}
+
+function buildGroups(pcaUnits) {
+  const items = (pcaUnits || []).map(p => {
+    const u = units.find(x => x.unit_id === p.unit_id) || {};
+    return Object.assign({
+      id: p.unit_id,
+      name: u.name || p.name || p.unit_id,
+      label: u.label || "noise",
+      color: u.color,
+      points: p.points || [],
+      n_spikes: u.n_spikes || p.n_spikes || 0,
+      firing_rate_hz: u.firing_rate_hz || 0,
+      snr: u.snr,
+      isolation: u.isolation,
+      channel: u.channel,
+    }, clusterStats(p.points || []));
+  });
+  const parent = items.map((_, i) => i);
+  const find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i], b = items[j];
+      if (a.label !== "good" || b.label !== "good") continue;
+      const gap = Math.hypot(a.mx - b.mx, a.my - b.my);
+      if (gap < 0.8 * (a.rad + b.rad)) parent[find(i)] = find(j);
+    }
+  }
+  const manual = new Map();
+  (notes.merges || []).forEach((group, gi) => group.forEach(id => manual.set(id, gi)));
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const ai = manual.get(items[i].id), bj = manual.get(items[j].id);
+      if (ai != null && ai === bj) parent[find(i)] = find(j);
+    }
+  }
+  const buckets = new Map();
+  items.forEach((item, i) => {
+    const root = find(i);
+    if (!buckets.has(root)) buckets.set(root, []);
+    buckets.get(root).push(item);
+  });
+  return [...buckets.values()].map(members => {
+    const codes = members.map(m => (m.name.match(/(\d+)\s*$/) || [m.id, m.id])[1]);
+    const name = members.length === 1 ? members[0].name : members[0].name.replace(/\d+\s*$/, codes.join(" + "));
+    const snrs = members.map(m => m.snr).filter(v => v != null);
+    const isos = members.map(m => m.isolation).filter(v => v != null);
+    const teacher = members.map(m => notes.labels[m.id]).filter(Boolean);
+    const label = teacher.length && teacher.every(t => t === teacher[0])
+      ? teacher[0]
+      : (members.some(m => m.label === "good") ? "good" : members[0].label);
+    return {
+      unit_id: members.map(m => m.id).join("+"),
+      members: members.map(m => m.id),
+      name,
+      label,
+      color: displayColor({ label, color: members[0].color }),
+      n_spikes: members.reduce((s, m) => s + m.n_spikes, 0),
+      firing_rate_hz: Math.round(members.reduce((s, m) => s + m.firing_rate_hz, 0) * 1000) / 1000,
+      snr: snrs.length ? Math.max(...snrs) : null,
+      isolation: isos.length ? Math.max(...isos) : null,
+      channel: members[0].channel,
+      points: members.flatMap(m => m.points),
+    };
+  });
+}
+
+function hiddenGoodCount() {
+  let extra = 0;
+  Object.values(channelGroups).forEach(groups => {
+    groups.forEach(g => { if (g.label === "good" && g.members.length > 1) extra += g.members.length - 1; });
+  });
+  return extra;
+}
+
+function renderUnits() {
+  applyNotes();
+  const shown = (pcaData && pcaData.groups) ? pcaData.groups : (pcaData ? units.filter(u => u.channel === pcaData.channel) : units);
+  const rows = shown.map(u => {
+    const iso = u.isolation == null ? "—" : Math.round(u.isolation * 100);
+    const color = displayColor(u);
+    const marked = u.unit_id === selected ? "selected" : ((u.members || [u.unit_id]).some(id => picked.includes(id)) ? "picked" : "");
+    return `<tr class="${marked}" onclick="onUnitClick(event, '${u.unit_id.replace(/'/g, "\\'")}')">
+      <td><span class="swatch" style="background:${color}"></span>${u.name || u.unit_id}</td>
+      <td>${u.n_spikes.toLocaleString()}</td>
+      <td>${u.firing_rate_hz}</td>
+      <td>${u.snr == null ? "—" : u.snr}</td>
+      <td>${iso}</td>
+      <td><span class="badge ${u.label}">${u.label}</span></td>
+    </tr>`;
+  }).join("");
+  document.getElementById("units").innerHTML = `<table><tr><th>Unit</th><th>Spikes</th><th>Hz</th><th>SNR</th><th>Iso</th><th>Label</th></tr>${rows}</table>`;
+  renderTotals();
+  renderChannels();
+  setBusy(busy);
+}
+
+function renderChannels() {
+  const box = document.getElementById("channels");
+  if (!box || !pcaData) return;
+  const current = pcaData.channel;
+  box.innerHTML = (pcaData.channels || []).map(c => {
+    const grouped = channelGroups[c];
+    const goods = grouped
+      ? grouped.filter(g => g.label === "good").length
+      : units.filter(u => u.channel === c && u.label === "good").length;
+    const n = units.filter(u => u.channel === c).length;
+    const note = goods ? `${goods} good` : String(n);
+    const done = (notes.reviewed || []).includes(c);
+    return `<button type="button" class="${c === current ? "active" : ""} ${done ? "reviewed" : ""}" onclick="onChannel('${c}')"><span>${c}</span><span class="count">${done ? note + " · done" : note}</span></button>`;
+  }).join("");
+}
+
+async function ensurePreviews(ids) {
+  await Promise.all(ids.map(async id => {
+    if (previewCache[id]) return;
+    const r = await fetch(`/api/sortings/${sortingId}/preview?unit_id=${encodeURIComponent(id)}&max_waveforms=80`);
+    if (r.ok) previewCache[id] = await r.json();
+  }));
+}
+
+async function selectUnit(id) {
+  const token = ++selectToken;
+  const known = (pcaData && pcaData.groups || []).find(g => g.unit_id === id || (g.members || []).includes(id));
+  const group = known || null;
+  selected = group ? group.unit_id : id;
+  const u = group || units.find(x => x.unit_id === id);
+  renderUnits();
+  document.getElementById("plotTitle").textContent = u ? (u.name || id) : id;
+  document.getElementById("plotHint").textContent = u ? `${u.label} · SNR ${u.snr == null ? "—" : u.snr}` : "mV · ms";
+  const channel = u && u.channel;
+  if (channel && (!pcaData || pcaData.channel !== channel)) await loadPca(channel);
+  else if (pcaData) drawPca(pcaData);
+  if (token !== selectToken) return;
+  const groups = (pcaData && pcaData.groups) || [];
+  const active = groups.find(g => g.unit_id === selected) || group;
+  const memberIds = (active && active.members) || [id];
+  const channelName = (pcaData && pcaData.channel) || channel;
+  setStatus(channelName ? `Reading every waveform on ${channelName}…` : "Reading waveforms…");
+  await Promise.all([
+    ensureChannelWaves(channelName),
+    ensurePreviews(memberIds)
+  ]);
+  if (token !== selectToken) return;
+  const previews = memberIds.map(mid => previewCache[mid]).filter(Boolean);
+  const pack = channelWaveCache[channelName] || {};
+  const drawn = Math.min(WAVE_CAP, memberIds.reduce((s, mid) => s + ((pack[mid] && pack[mid].nWaves) || 0), 0));
+  const n = previews.reduce((s, p) => s + (p.n_spikes || 0), 0);
+  const iso = u && u.isolation != null ? ` · iso ${Math.round(u.isolation * 100)}` : "";
+  const waveNote = drawn ? ` · ${drawn.toLocaleString()} waveforms` : "";
+  document.getElementById("plotHint").textContent = `${n.toLocaleString()} spikes${waveNote}${memberIds.length > 1 ? " · one cluster" : ""}${iso}`;
+  const color = displayColor(u);
+  const ms = (pack[memberIds[0]] && pack[memberIds[0]].ms) || (previews[0] && previews[0].waveform_ms) || 0;
+  const amp = (previews[0] && previews[0].amplitude_unit) || "mV";
+  wfMeta = { ms, unit: amp };
+  if (previews.length) {
+    const bins = previews.every(p => p.spike_bins && p.spike_bins.length)
+      ? previews[0].spike_bins.map((_, i) => previews.reduce((s, p) => s + (p.spike_bins[i] || 0), 0))
+      : null;
+    const times = previews.flatMap(p => p.spike_times_s || []);
+    const isi = previews.slice().sort((a, b) => b.n_spikes - a.n_spikes)[0].isi;
+    drawIsi(isi, color);
+    drawRaster(times, previews[0].duration_s || 0, n, bins, color);
+  }
+  drawChannelWaveforms(ms, amp);
+  setStatus(`${channelName || "Channel"} · ${groups.length || memberIds.length} units`);
+}
+
+function parseWaveBuffer(buf) {
+  const view = new DataView(buf);
+  let offset = 0;
+  const nUnits = view.getUint32(offset, true); offset += 4;
+  const out = {};
+  const decoder = new TextDecoder();
+  for (let u = 0; u < nUnits; u++) {
+    const nameLen = view.getUint16(offset, true); offset += 2;
+    const name = decoder.decode(new Uint8Array(buf, offset, nameLen)); offset += nameLen;
+    const nWaves = view.getUint32(offset, true); offset += 4;
+    const nPts = view.getUint16(offset, true); offset += 2;
+    const ms = view.getFloat32(offset, true); offset += 4;
+    const count = nWaves * nPts;
+    const bytes = new Uint8Array(buf, offset, count * 2);
+    const copy = bytes.slice();
+    let data = new Int16Array(copy.buffer);
+    let kept = nWaves;
+    if (nWaves > WAVE_CAP && nPts) {
+      const slim = new Int16Array(WAVE_CAP * nPts);
+      for (let i = 0; i < WAVE_CAP; i++) {
+        const src = Math.round(i * (nWaves - 1) / (WAVE_CAP - 1));
+        slim.set(data.subarray(src * nPts, (src + 1) * nPts), i * nPts);
+      }
+      data = slim;
+      kept = WAVE_CAP;
+    }
+    out[name] = { nWaves: kept, nPts, ms, data };
+    offset += count * 2;
+  }
+  return out;
+}
+
+async function ensureChannelWaves(channel) {
+  if (!channel || !sortingId) return null;
+  if (channelWaveCache[channel]) return channelWaveCache[channel];
+  const r = await fetch(`/api/sortings/${sortingId}/waveforms?channel=${encodeURIComponent(channel)}`);
+  if (!r.ok) return null;
+  channelWaveCache[channel] = parseWaveBuffer(await r.arrayBuffer());
+  return channelWaveCache[channel];
+}
+
+async function onChannel(channel) {
+  await loadPca(channel);
+  const current = units.find(u => u.unit_id === selected);
+  if (!current || current.channel !== channel) {
+    const first = units.find(u => u.channel === channel);
+    if (first) await selectUnit(first.unit_id);
+  }
+}
+
+async function loadPca(channel) {
+  if (!sortingId) return;
+  const query = channel ? `?channel=${encodeURIComponent(channel)}` : "";
+  setStatus("Computing PCA…");
+  const r = await fetch(`/api/sortings/${sortingId}/pca${query}`);
+  const body = await r.json();
+  if (!r.ok) { setStatus(body.detail || "PCA failed"); return; }
+  pcaView = null;
+  wfZoomY = 1;
+  pcaData = body;
+  attachIsolation(body);
+  pcaData.groups = buildGroups(body.units);
+  channelGroups[body.channel] = pcaData.groups;
+  document.getElementById("pcaHint").textContent = body.pc1_var ? `PC1 ${body.pc1_var}% · PC2 ${body.pc2_var}%` : (body.note || "");
+  drawPca(body);
+  renderUnits();
+  const shown = pcaData.groups.length;
+  setStatus(`${body.channel} · ${shown} units`);
+}
+
+function syncSide() {
+  const pca = document.getElementById("pca");
+  const wf = document.getElementById("wf");
+  if (pca && wf && pca.clientHeight > 40) wf.style.height = pca.clientHeight + "px";
+}
+
+function pcaFrame(data) {
+  const unitsOnPlane = (data && data.units) || [];
+  let loX = Infinity, hiX = -Infinity, loY = Infinity, hiY = -Infinity;
+  unitsOnPlane.forEach(u => (u.points || []).forEach(([px, py]) => {
+    loX = Math.min(loX, px); hiX = Math.max(hiX, px);
+    loY = Math.min(loY, py); hiY = Math.max(hiY, py);
+  }));
+  if (!isFinite(loX)) return null;
+  const padX = (hiX - loX) * 0.08 || 1;
+  const padY = (hiY - loY) * 0.08 || 1;
+  return { loX: loX - padX, hiX: hiX + padX, loY: loY - padY, hiY: hiY + padY };
+}
+
+function activePcaView() {
+  return pcaView || (pcaData && pcaFrame(pcaData));
+}
+
+function zoomPca(factor) {
+  const view = activePcaView();
+  if (!view) return;
+  const cx = (view.loX + view.hiX) / 2;
+  const cy = (view.loY + view.hiY) / 2;
+  const hx = (view.hiX - view.loX) / 2 / factor;
+  const hy = (view.hiY - view.loY) / 2 / factor;
+  pcaView = { loX: cx - hx, hiX: cx + hx, loY: cy - hy, hiY: cy + hy };
+  if (pcaData) drawPca(pcaData);
+}
+
+function resetPca() {
+  pcaView = null;
+  if (pcaData) drawPca(pcaData);
+}
+
+function zoomWf(factor) {
+  wfZoomY = Math.min(24, Math.max(0.2, wfZoomY * factor));
+  drawChannelWaveforms(wfMeta.ms, wfMeta.unit);
+}
+
+function resetWf() {
+  wfZoomY = 1;
+  drawChannelWaveforms(wfMeta.ms, wfMeta.unit);
+}
+
+function bindWaveformWheel() {
+  const canvas = document.getElementById("wf");
+  if (!canvas || canvas.dataset.wheel) return;
+  canvas.dataset.wheel = "1";
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+    zoomWf(event.deltaY > 0 ? 1 / 1.12 : 1.12);
+  }, { passive: false });
+}
+
+function bindPcaPointer() {
+  const c = document.getElementById("pca");
+  if (!c || c.dataset.bound) return;
+  c.dataset.bound = "1";
+  let drag = null;
+  c.addEventListener("pointerdown", event => {
+    const view = activePcaView();
+    if (!view) return;
+    drag = { x: event.clientX, y: event.clientY, view };
+    c.classList.add("dragging");
+    c.setPointerCapture(event.pointerId);
+  });
+  c.addEventListener("pointermove", event => {
+    if (!drag) return;
+    const rect = c.getBoundingClientRect();
+    const plotW = Math.max(1, rect.width - 32);
+    const plotH = Math.max(1, rect.height - 32);
+    const spanX = drag.view.hiX - drag.view.loX;
+    const spanY = drag.view.hiY - drag.view.loY;
+    const dx = (event.clientX - drag.x) / plotW * spanX;
+    const dy = (event.clientY - drag.y) / plotH * spanY;
+    pcaView = {
+      loX: drag.view.loX - dx,
+      hiX: drag.view.hiX - dx,
+      loY: drag.view.loY + dy,
+      hiY: drag.view.hiY + dy
+    };
+    if (pcaData) drawPca(pcaData);
+  });
+  const end = () => { drag = null; c.classList.remove("dragging"); };
+  c.addEventListener("pointerup", end);
+  c.addEventListener("pointercancel", end);
+  c.addEventListener("wheel", event => {
+    event.preventDefault();
+    const view = activePcaView();
+    if (!view) return;
+    const rect = c.getBoundingClientRect();
+    const plotW = Math.max(1, rect.width - 32);
+    const plotH = Math.max(1, rect.height - 32);
+    const fx = Math.min(1, Math.max(0, (event.clientX - rect.left - 16) / plotW));
+    const fy = Math.min(1, Math.max(0, (rect.bottom - event.clientY - 16) / plotH));
+    const factor = event.deltaY > 0 ? 1 / 1.12 : 1.12;
+    const cx = view.loX + fx * (view.hiX - view.loX);
+    const cy = view.loY + fy * (view.hiY - view.loY);
+    const hx = (view.hiX - view.loX) / 2 / factor;
+    const hy = (view.hiY - view.loY) / 2 / factor;
+    pcaView = { loX: cx - hx * 2 * fx, hiX: cx + hx * 2 * (1 - fx), loY: cy - hy * 2 * fy, hiY: cy + hy * 2 * (1 - fy) };
+    if (pcaData) drawPca(pcaData);
+  }, { passive: false });
+}
+
+function drawPca(data) {
+  const c = document.getElementById("pca");
+  const x = c.getContext("2d");
+  const side = c.clientWidth;
+  c.width = side * devicePixelRatio;
+  c.height = side * devicePixelRatio;
+  x.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  const w = side, h = side;
+  x.clearRect(0, 0, w, h);
+  const unitsOnPlane = data.units || [];
+  let loX = Infinity, hiX = -Infinity, loY = Infinity, hiY = -Infinity;
+  unitsOnPlane.forEach(u => u.points.forEach(([px, py]) => {
+    loX = Math.min(loX, px); hiX = Math.max(hiX, px);
+    loY = Math.min(loY, py); hiY = Math.max(hiY, py);
+  }));
+  if (!isFinite(loX)) {
+    x.fillStyle = "#9aa3af";
+    x.font = "13px Segoe UI";
+    x.fillText("No spikes to plot on this channel.", 12, 28);
+    document.getElementById("legend").innerHTML = "";
+    return;
+  }
+  const padX = (hiX - loX) * 0.08 || 1;
+  const padY = (hiY - loY) * 0.08 || 1;
+  loX -= padX; hiX += padX; loY -= padY; hiY += padY;
+  if (pcaView) { loX = pcaView.loX; hiX = pcaView.hiX; loY = pcaView.loY; hiY = pcaView.hiY; }
+  const mapX = v => 16 + (v - loX) / (hiX - loX) * (w - 32);
+  const mapY = v => h - 16 - (v - loY) / (hiY - loY) * (h - 32);
+  x.strokeStyle = "#334155";
+  x.beginPath();
+  x.moveTo(16, mapY(0)); x.lineTo(w - 16, mapY(0));
+  x.moveTo(mapX(0), 16); x.lineTo(mapX(0), h - 16);
+  x.stroke();
+  x.fillStyle = "#9aa3af";
+  x.font = "12px Segoe UI";
+  x.fillText("PC1", w - 36, mapY(0) - 6);
+  x.fillText("PC2", mapX(0) + 6, 22);
+  const groups = (data.groups && data.groups.length) ? data.groups : unitsOnPlane.map(p => {
+    const u = units.find(x => x.unit_id === p.unit_id) || p;
+    return { unit_id: p.unit_id, members: [p.unit_id], name: u.name || p.name, label: u.label, color: displayColor(u), points: p.points };
+  });
+  const ordered = groups.filter(g => g.label !== "good" && g.unit_id !== selected)
+    .concat(groups.filter(g => g.label === "good" && g.unit_id !== selected))
+    .concat(groups.filter(g => g.unit_id === selected));
+  ordered.forEach(g => {
+    const on = g.unit_id === selected;
+    const color = displayColor(g);
+    const mark = color === NOISE_GREY ? "#e2e8f0" : color;
+    (g.points || []).forEach(([px, py]) => {
+      const cx = mapX(px), cy = mapY(py);
+      if (on) {
+        x.beginPath();
+        x.strokeStyle = mark;
+        x.lineWidth = 1.2;
+        x.arc(cx, cy, 5.2, 0, Math.PI * 2);
+        x.stroke();
+      }
+      x.beginPath();
+      x.fillStyle = on ? mark : color;
+      x.arc(cx, cy, on ? 3.2 : 2.2, 0, Math.PI * 2);
+      x.fill();
+    });
+    if (on && g.points && g.points.length) {
+      let mx = 0, my = 0;
+      g.points.forEach(([px, py]) => { mx += px; my += py; });
+      mx /= g.points.length;
+      my /= g.points.length;
+      const name = g.name || g.unit_id;
+      x.font = "12px Segoe UI";
+      const tw = x.measureText(name).width;
+      let tx = mapX(mx) - tw / 2;
+      let ty = mapY(my) - 12;
+      tx = Math.max(8, Math.min(w - tw - 8, tx));
+      ty = Math.max(16, Math.min(h - 8, ty));
+      x.fillStyle = "rgba(12, 14, 19, 0.88)";
+      x.fillRect(tx - 5, ty - 12, tw + 10, 16);
+      x.fillStyle = mark;
+      x.fillText(name, tx, ty);
+    }
+  });
+  document.getElementById("legend").innerHTML = groups.map(g =>
+    `<button class="${g.unit_id === selected ? "active" : ""}" onclick="onUnitClick(event, '${g.unit_id.replace(/'/g, "\\'")}')"><span class="dot" style="background:${displayColor(g)}"></span>${g.name || g.unit_id}</button>`
+  ).join("");
+}
+
+function strokeWave(x, row, left, plotW, yAt) {
+  x.beginPath();
+  const denom = Math.max(1, row.length - 1);
+  row.forEach((v, i) => {
+    const px = left + (i / denom) * plotW;
+    i ? x.lineTo(px, yAt(v)) : x.moveTo(px, yAt(v));
+  });
+  x.stroke();
+}
+
+function drawChannelWaveforms(windowMs, ampUnit) {
+  syncSide();
+  const c = document.getElementById("wf");
+  const x = c.getContext("2d");
+  const w = c.clientWidth, h = c.clientHeight || 280;
+  c.width = w * devicePixelRatio;
+  c.height = h * devicePixelRatio;
+  x.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  x.clearRect(0, 0, w, h);
+  const left = 48, bottom = 22, top = 8, right = 10;
+  const pack = (pcaData && channelWaveCache[pcaData.channel]) || {};
+  const groups = (pcaData && pcaData.groups) || [];
+  const layers = groups.map(g => {
+    const color = displayColor(g);
+    const full = (g.members || []).map(id => pack[id]).filter(src => src && src.nWaves);
+    const waves = full.length ? [] : (g.members || []).flatMap(id => (previewCache[id] && previewCache[id].waveforms) || []).slice(0, WAVE_CAP);
+    return { selected: g.unit_id === selected, color: color === NOISE_GREY ? "#cbd5e1" : color, full, waves };
+  }).filter(layer => layer.full.length || layer.waves.length);
+  if (!layers.length) {
+    x.fillStyle = "#9aa3af";
+    x.font = "13px Segoe UI";
+    x.fillText("No waveform snippets on this channel.", 12, 28);
+    return;
+  }
+  const samples = [];
+  const pushSample = v => { if (samples.length < 50000) samples.push(v); };
+  layers.forEach(layer => {
+    layer.full.forEach(src => {
+      const stride = Math.max(1, Math.floor(src.nWaves / 500));
+      for (let w = 0; w < src.nWaves; w += stride) {
+        for (let i = 0; i < src.nPts; i += 2) pushSample(src.data[w * src.nPts + i] / 10000);
+      }
+    });
+    layer.waves.forEach(row => row.forEach(pushSample));
+  });
+  samples.sort((a, b) => a - b);
+  const quantile = p => samples[Math.min(samples.length - 1, Math.max(0, Math.floor(p * (samples.length - 1))))];
+  let lo = quantile(0.02), hi = quantile(0.98);
+  if (!(hi > lo)) { lo = samples[0]; hi = samples[samples.length - 1]; }
+  const mid = (lo + hi) / 2;
+  const half = ((hi - lo) / 2 || 1) / wfZoomY;
+  lo = mid - half; hi = mid + half;
+  const plotW = w - left - right, plotH = h - top - bottom;
+  const yAt = v => top + (1 - (v - lo) / (hi - lo)) * plotH;
+  const paintRows = (rows, alpha, width, color) => {
+    x.globalAlpha = alpha;
+    x.lineWidth = width;
+    x.strokeStyle = color;
+    rows.forEach(row => { if (row.length) strokeWave(x, row, left, plotW, yAt); });
+  };
+  const paintFull = (src, alpha, width, color, limit) => {
+    x.globalAlpha = alpha;
+    x.lineWidth = width;
+    x.strokeStyle = color;
+    const denom = Math.max(1, src.nPts - 1);
+    const drawCount = Math.min(limit || WAVE_CAP, src.nWaves);
+    const path = new Path2D();
+    for (let k = 0; k < drawCount; k++) {
+      const wave = drawCount === src.nWaves ? k : Math.round(k * (src.nWaves - 1) / Math.max(1, drawCount - 1));
+      const base = wave * src.nPts;
+      for (let i = 0; i < src.nPts; i++) {
+        const px = left + (i / denom) * plotW;
+        const py = yAt(src.data[base + i] / 10000);
+        i ? path.lineTo(px, py) : path.moveTo(px, py);
+      }
+    }
+    x.stroke(path);
+  };
+  const meanOf = layer => {
+    if (layer.full.length) {
+      const nPts = layer.full[0].nPts;
+      const mean = new Float64Array(nPts);
+      let count = 0;
+      layer.full.forEach(src => {
+        if (src.nPts !== nPts) return;
+        for (let wave = 0; wave < src.nWaves; wave++) {
+          const base = wave * nPts;
+          for (let i = 0; i < nPts; i++) mean[i] += src.data[base + i] / 10000;
+          count++;
+        }
+      });
+      return count ? Array.from(mean, v => v / count) : [];
+    }
+    const n = layer.waves[0].length;
+    return Array.from({ length: n }, (_, i) => layer.waves.reduce((s, row) => s + (row[i] || 0), 0) / layer.waves.length);
+  };
+  const paintLayer = (layer, alpha, width) => {
+    if (layer.full.length) {
+      const total = layer.full.reduce((s, src) => s + src.nWaves, 0) || 1;
+      let used = 0;
+      layer.full.forEach((src, index) => {
+        const share = index === layer.full.length - 1
+          ? Math.max(0, WAVE_CAP - used)
+          : Math.min(src.nWaves, Math.max(0, Math.round(WAVE_CAP * src.nWaves / total)));
+        used += share;
+        if (share) paintFull(src, alpha, width, layer.color, share);
+      });
+    }
+    else paintRows(layer.waves, alpha, width, layer.color);
+    const mean = meanOf(layer);
+    if (!mean.length) return;
+    x.globalAlpha = layer.selected ? 1 : 0.95;
+    x.lineWidth = layer.selected ? 2 : 1.6;
+    x.strokeStyle = layer.selected ? "#f8fafc" : layer.color;
+    strokeWave(x, mean, left, plotW, yAt);
+  };
+  const traceAlpha = layer => {
+    const n = layer.full.reduce((s, src) => s + src.nWaves, 0) || layer.waves.length || 1;
+    const base = Math.min(0.7, 18 / Math.sqrt(n));
+    return layer.selected ? Math.min(0.85, base * 1.35) : base * 0.55;
+  };
+  layers.filter(layer => !layer.selected).forEach(layer => paintLayer(layer, traceAlpha(layer), 1));
+  const picked = layers.find(layer => layer.selected);
+  if (picked) paintLayer(picked, traceAlpha(picked), 1.15);
+  x.globalAlpha = 1;
+  x.fillStyle = "#9aa3af";
+  x.font = "11px Segoe UI";
+  const unit = ampUnit || "mV";
+  x.fillText(hi.toFixed(2) + " " + unit, 2, top + 10);
+  x.fillText(lo.toFixed(2) + " " + unit, 2, h - bottom);
+  const ms = windowMs || 0;
+  x.fillText("0 ms", left, h - 6);
+  x.fillText(ms ? ms.toFixed(2) + " ms" : "time", w - 58, h - 6);
+}
+
+function drawIsi(isi, color) {
+  syncSide();
+  const c = document.getElementById("isi");
+  const x = c.getContext("2d");
+  const w = c.clientWidth, h = c.clientHeight || 120;
+  c.width = w * devicePixelRatio;
+  c.height = h * devicePixelRatio;
+  x.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  x.clearRect(0, 0, w, h);
+  const counts = (isi && isi.counts) || [];
+  const maxMs = (isi && isi.max_ms) || 50;
+  const ref = (isi && isi.refractory_ms) || 2;
+  const hint = document.getElementById("isiHint");
+  if (!counts.length) {
+    x.fillStyle = "#9aa3af";
+    x.font = "13px Segoe UI";
+    x.fillText("No intervals for this unit.", 12, 28);
+    if (hint) hint.textContent = "Inter-spike intervals from 0 to 50 ms. Bars under 2 ms are violations.";
+    return;
+  }
+  const max = Math.max(...counts, 1);
+  const gap = (w - 28) / counts.length;
+  const refX = 14 + (ref / maxMs) * (w - 28);
+  counts.forEach((n, i) => {
+    const ms = (i + 0.5) * (maxMs / counts.length);
+    const bh = (n / max) * (h - 36);
+    x.fillStyle = ms < ref ? "#f87171" : (color || "#34d399");
+    x.fillRect(14 + i * gap, h - 18 - bh, Math.max(1, gap - 1), bh);
+  });
+  x.strokeStyle = "#f8fafc";
+  x.setLineDash([3, 3]);
+  x.beginPath();
+  x.moveTo(refX, 8);
+  x.lineTo(refX, h - 18);
+  x.stroke();
+  x.setLineDash([]);
+  x.fillStyle = "#9aa3af";
+  x.font = "11px Segoe UI";
+  x.fillText("0 ms", 8, h - 4);
+  x.fillText(maxMs + " ms", w - 42, h - 4);
+  x.fillText("count", 8, 12);
+  x.fillText("2 ms", refX + 4, 16);
+  if (hint) {
+    const pct = ((isi.violation_ratio || 0) * 100).toFixed(2);
+    hint.textContent = `${pct}% of intervals are under ${ref} ms.`;
+  }
+}
+
+function drawRaster(times, duration, nSpikes, bins, color) {
+  syncSide();
+  const c = document.getElementById("raster");
+  const x = c.getContext("2d");
+  const w = c.clientWidth, h = c.clientHeight || 120;
+  c.width = w * devicePixelRatio;
+  c.height = h * devicePixelRatio;
+  x.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  x.clearRect(0, 0, w, h);
+  const hint = document.getElementById("trainHint");
+  if (hint) hint.textContent = duration ? `entire session · ${formatClock(duration)}` : "entire session";
+  let counts = (bins && bins.length) ? bins.slice() : null;
+  if (!counts) {
+    if (!times.length || !duration) {
+      x.fillStyle = "#9aa3af";
+      x.font = "12px Segoe UI";
+      x.fillText("No spikes in this session.", 12, 28);
+      return;
+    }
+    counts = new Array(100).fill(0);
+    const weight = nSpikes && times.length ? nSpikes / times.length : 1;
+    times.forEach(t => {
+      const i = Math.min(counts.length - 1, Math.max(0, Math.floor((t / duration) * counts.length)));
+      counts[i] += weight;
+    });
+  }
+  const max = Math.max(...counts, 1);
+  const left = 36, right = 8, bottom = 18, top = 8;
+  const gap = (w - left - right) / counts.length;
+  x.fillStyle = color || "#34d399";
+  counts.forEach((n, i) => {
+    const bh = (n / max) * (h - bottom - top);
+    x.fillRect(left + i * gap, h - bottom - bh, Math.max(1, gap - 1), bh);
+  });
+  x.fillStyle = "#9aa3af";
+  x.font = "11px Segoe UI";
+  x.fillText(formatCount(max), 2, top + 10);
+  x.fillText("0", 2, h - bottom);
+  x.fillText("0", left, h - 4);
+  x.fillText(formatClock(duration / 2), w / 2 - 18, h - 4);
+  x.fillText(formatClock(duration), w - 46, h - 4);
+}
+
+function formatClock(seconds) {
+  if (!seconds) return "0 s";
+  if (seconds >= 3600) return (seconds / 3600).toFixed(seconds >= 7200 ? 1 : 2) + " h";
+  return Math.round(seconds) + " s";
+}
+
+function formatCount(n) {
+  if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k";
+  return String(Math.round(n));
+}
+
+function isolationMap(pca) {
+  const blocks = (pca.units || []).filter(u => u.points && u.points.length >= 3);
+  const X = [], labels = [];
+  blocks.forEach(u => u.points.forEach(p => { X.push(p); labels.push(u.unit_id); }));
+  const n = X.length;
+  const k = Math.min(8, n - 1);
+  if (k < 1) return {};
+  const d2 = Array.from({ length: n }, () => new Float64Array(n));
+  for (let i = 0; i < n; i++) {
+    d2[i][i] = Infinity;
+    for (let j = i + 1; j < n; j++) {
+      const dx = X[i][0] - X[j][0], dy = X[i][1] - X[j][1];
+      const v = dx * dx + dy * dy;
+      d2[i][j] = v;
+      d2[j][i] = v;
+    }
+  }
+  const sums = {}, counts = {};
+  for (let i = 0; i < n; i++) {
+    const idx = [...Array(n).keys()].sort((a, b) => d2[i][a] - d2[i][b]).slice(0, k);
+    let hit = 0;
+    idx.forEach(j => { if (labels[j] === labels[i]) hit++; });
+    sums[labels[i]] = (sums[labels[i]] || 0) + hit / k;
+    counts[labels[i]] = (counts[labels[i]] || 0) + 1;
+  }
+  const out = {};
+  Object.keys(sums).forEach(id => { out[id] = sums[id] / counts[id]; });
+  return out;
+}
+
+function clusterGeometry(pca) {
+  const blocks = (pca.units || []).filter(u => u.points && u.points.length >= 3);
+  const all = [];
+  blocks.forEach(u => u.points.forEach(p => all.push(Math.hypot(p[0], p[1]))));
+  if (!all.length) return {};
+  all.sort((a, b) => a - b);
+  const scale = all[Math.floor(all.length * 0.8)] || 1;
+  const out = {};
+  blocks.forEach(u => {
+    let mx = 0, my = 0;
+    u.points.forEach(p => { mx += p[0]; my += p[1]; });
+    mx /= u.points.length;
+    my /= u.points.length;
+    const dist = Math.hypot(mx, my);
+    let rad = 0;
+    u.points.forEach(p => { rad += Math.hypot(p[0] - mx, p[1] - my); });
+    rad /= u.points.length;
+    out[u.unit_id] = { origin: dist / scale, compact: dist > 1e-6 ? rad / dist : 99 };
+  });
+  return out;
+}
+
+function attachIsolation(pca) {
+  const hits = isolationMap(pca);
+  const geom = clusterGeometry(pca);
+  units.forEach(u => {
+    if (hits[u.unit_id] != null) u.isolation = hits[u.unit_id];
+    if (geom[u.unit_id]) Object.assign(u, geom[u.unit_id]);
+  });
+}
+
+function sequenceScore(isi) {
+  if (isi <= 0.005) return 1;
+  return Math.max(0, 1 - (isi - 0.005) / 0.02);
+}
+
+function classifyUnit(u) {
+  const code = String(u.unit_id).split("#").pop();
+  const snr = u.snr, isi = u.isi_violation_ratio, n = u.n_spikes, hz = u.firing_rate_hz;
+  const hit = u.isolation;
+  if (code === "0" || n < 40) return "noise";
+  if (isi > 0.05 || (hz > 60 && (snr == null || snr < 6))) return "noise";
+  if (u.origin != null && u.origin < 0.35) return "noise";
+  if (u.origin != null && u.compact != null && u.origin >= 0.35 && u.compact <= 0.4 && n >= 80 && isi <= 0.015) return "good";
+  if (snr != null && snr < 2.5 && !(hit != null && hit >= 0.8)) return "noise";
+  const isolated = hit != null && hit >= 0.72;
+  const clean = isi <= 0.005 || (isi <= 0.012 && sequenceScore(isi) >= 0.45);
+  const waveformOk = snr == null ? (hit != null && hit >= 0.85 && n >= 200) : snr >= 5;
+  if (n >= 100 && clean && isolated && waveformOk) return "good";
+  return "mua";
+}
+
+function onUnitClick(event, id) {
+  const group = (pcaData && pcaData.groups || []).find(g => g.unit_id === id || (g.members || []).includes(id));
+  const ids = group ? group.members : [id];
+  if (event && event.shiftKey) {
+    const hasAll = ids.every(x => picked.includes(x));
+    picked = hasAll ? picked.filter(x => !ids.includes(x)) : picked.concat(ids.filter(x => !picked.includes(x)));
+    renderUnits();
+    setStatus(picked.length > 1 ? "One unit joins the highlighted units." : "Shift-click another unit to join them.");
+    return;
+  }
+  picked = ids.slice();
+  selectUnit(id);
+}
+
+async function mergePicked() {
+  const ids = [...new Set(picked)];
+  if (ids.length < 2) {
+    setStatus("Shift-click a second unit, then One unit.");
+    return;
+  }
+  notes.merges = (notes.merges || []).filter(g => !g.some(id => ids.includes(id)));
+  notes.merges.push(ids);
+  await saveNotes();
+  if (pcaData) {
+    pcaData.groups = buildGroups(pcaData.units);
+    channelGroups[pcaData.channel] = pcaData.groups;
+    const still = pcaData.groups.find(g => g.members.some(id => ids.includes(id)));
+    if (still) {
+      selected = still.unit_id;
+      picked = still.members.slice();
+    }
+    drawPca(pcaData);
+  }
+  renderUnits();
+  if (selected) selectUnit(selected);
+  setStatus("Joined " + ids.map(id => id.split("#").pop()).join(" + ") + " as one unit. Mark it Good or Noise.");
+}
+
+async function markChannelDone() {
+  const channel = pcaData && pcaData.channel;
+  if (!channel) return;
+  if (!notes.reviewed.includes(channel)) notes.reviewed.push(channel);
+  await saveNotes();
+  const channels = pcaData.channels || [];
+  const next = channels.find(c => !notes.reviewed.includes(c));
+  renderChannels();
+  setBusy(busy);
+  setStatus(next
+    ? `${channel} saved. ${notes.reviewed.length} of ${channels.length} channels reviewed.`
+    : `All ${channels.length} channels reviewed. Train can learn from your labels.`);
+  if (next) await onChannel(next);
+}
+
+function featuresOf(u) {
+  const code = String(u.unit_id).split("#").pop();
+  return [
+    Math.log10((u.n_spikes || 0) + 1),
+    u.firing_rate_hz || 0,
+    u.snr == null ? 0 : u.snr,
+    u.snr == null ? 1 : 0,
+    u.isi_violation_ratio || 0,
+    u.origin == null ? 0 : u.origin,
+    u.compact == null ? 1 : Math.min(u.compact, 5),
+    u.isolation == null ? 0 : u.isolation,
+    code === "0" ? 1 : 0
+  ];
+}
+
+function fitLogistic(rows) {
+  const d = rows[0].x.length;
+  const mean = Array(d).fill(0);
+  const std = Array(d).fill(0);
+  rows.forEach(r => r.x.forEach((v, i) => { mean[i] += v; }));
+  mean.forEach((v, i) => { mean[i] = v / rows.length; });
+  rows.forEach(r => r.x.forEach((v, i) => { const z = v - mean[i]; std[i] += z * z; }));
+  std.forEach((v, i) => { std[i] = Math.sqrt(v / Math.max(1, rows.length)) || 1; });
+  const X = rows.map(r => r.x.map((v, i) => (v - mean[i]) / std[i]));
+  const y = rows.map(r => r.y);
+  const w = Array(d).fill(0);
+  let b = 0;
+  const lr = 0.2, lam = 1.2, steps = 500;
+  for (let step = 0; step < steps; step++) {
+    const gw = Array(d).fill(0);
+    let gb = 0;
+    for (let n = 0; n < X.length; n++) {
+      let s = b;
+      for (let i = 0; i < d; i++) s += w[i] * X[n][i];
+      const p = 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, s))));
+      const err = p - y[n];
+      for (let i = 0; i < d; i++) gw[i] += err * X[n][i];
+      gb += err;
+    }
+    for (let i = 0; i < d; i++) w[i] -= lr * (gw[i] / X.length + lam * w[i]);
+    b -= lr * (gb / X.length);
+  }
+  return { mean, std, w, b };
+}
+
+function predictProb(model, x) {
+  let s = model.b;
+  for (let i = 0; i < model.w.length; i++) s += model.w[i] * ((x[i] - model.mean[i]) / model.std[i]);
+  return 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, s))));
+}
+
+async function measureAllChannels() {
+  const channels = [...new Set(units.map(u => u.channel).filter(Boolean))];
+  for (const channel of channels) {
+    const r = await fetch(`/api/sortings/${sortingId}/pca?channel=${encodeURIComponent(channel)}`);
+    if (!r.ok) continue;
+    const body = await r.json();
+    attachIsolation(body);
+    channelGroups[channel] = buildGroups(body.units);
+    if (pcaData && pcaData.channel === channel) {
+      pcaData.groups = channelGroups[channel];
+    }
+  }
+}
+
+async function trainModel() {
+  const channels = [...new Set(units.map(u => u.channel).filter(Boolean))];
+  if (notes.reviewed.length < channels.length) {
+    setStatus(`Review every channel first. ${notes.reviewed.length} of ${channels.length} are done.`);
+    return;
+  }
+  setBusy(true);
+  setStatus("Measuring clusters for training…");
+  try {
+    await measureAllChannels();
+    const rows = [];
+    units.forEach(u => {
+      const label = notes.labels[u.unit_id];
+      if (!label) return;
+      rows.push({ y: label === "good" ? 1 : 0, x: featuresOf(u) });
+    });
+    const kinds = new Set(rows.map(r => r.y));
+    if (rows.length < 8 || kinds.size < 2) {
+      setStatus("Mark both good units and noise before training.");
+      return;
+    }
+    const fitted = fitLogistic(rows);
+    let held = 0;
+    rows.forEach((row, hold) => {
+      const model = fitLogistic(rows.filter((_, i) => i !== hold));
+      const p = predictProb(model, row.x);
+      if ((p >= 0.5) === (row.y === 1)) held++;
+    });
+    notes.model = Object.assign(fitted, {
+      kind: "logistic-l2",
+      file: document.getElementById("path").value.trim(),
+      features: MODEL_FEATURES.slice(),
+      learning_rate: 0.2,
+      regularization: 1.2,
+      steps: 500,
+      good_threshold: 0.62,
+      noise_threshold: 0.38,
+      n: rows.length,
+      held_out: held / rows.length,
+      trained_at: new Date().toISOString()
+    });
+    await saveNotes();
+    setStatus(`Trained on ${rows.length} labels. Held-out agreement ${Math.round(notes.model.held_out * 100)}%. Parameters saved for the next session.`);
+  } finally { setBusy(false); }
+}
+
+async function applyModel() {
+  if (!notes.model) {
+    setStatus("Train a model after you have reviewed every channel.");
+    return;
+  }
+  setBusy(true);
+  setStatus("Applying your trained model…");
+  try {
+    await measureAllChannels();
+    const groups = { good: [], mua: [], noise: [] };
+    units.forEach(u => {
+      if (notes.labels[u.unit_id]) return;
+      const p = predictProb(notes.model, featuresOf(u));
+      const goodAt = notes.model.good_threshold == null ? 0.62 : notes.model.good_threshold;
+      const noiseAt = notes.model.noise_threshold == null ? 0.38 : notes.model.noise_threshold;
+      const label = p >= goodAt ? "good" : (p <= noiseAt ? "noise" : "mua");
+      groups[label].push(u.unit_id);
+      u.label = label;
+    });
+    for (const label of ["noise", "mua", "good"]) {
+      if (!groups[label].length) continue;
+      const r = await fetch(`/api/sortings/${sortingId}/label`, {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ unit_ids: groups[label], label })
+      });
+      if (!r.ok) { setStatus("Could not apply the model"); return; }
+      units = await r.json();
+    }
+    await syncTeacherLabels();
+    applyNotes();
+    if (pcaData) {
+      pcaData.groups = buildGroups(pcaData.units);
+      channelGroups[pcaData.channel] = pcaData.groups;
+      drawPca(pcaData);
+    }
+    renderUnits();
+    const n = groups.good.length + groups.mua.length + groups.noise.length;
+    setStatus(`Model labeled ${n} unmarked units: ${groups.good.length} good, ${groups.mua.length} MUA, ${groups.noise.length} noise. Your marks were kept.`);
+  } finally { setBusy(false); }
+}
+
+async function labelSelected(label) {
+  if (!selected) return;
+  const ids = selected.split("+");
+  const r = await fetch(`/api/sortings/${sortingId}/label`, {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ unit_ids: ids, label })
+  });
+  if (!r.ok) { setStatus("Could not label"); return; }
+  ids.forEach(id => { notes.labels[id] = label; });
+  await saveNotes();
+  units = await r.json();
+  applyNotes();
+  if (pcaData) {
+    pcaData.groups = buildGroups(pcaData.units);
+    channelGroups[pcaData.channel] = pcaData.groups;
+    const still = pcaData.groups.find(g => g.members.some(id => ids.includes(id)));
+    if (still) selected = still.unit_id;
+    drawPca(pcaData);
+  }
+  renderUnits();
+  if (selected) selectUnit(selected);
+  setStatus(`Labeled ${ids.join(", ")} as ${label}`);
+}
+
+async function exportCsv() {
+  const r = await fetch(`/api/sortings/${sortingId}/export`, { method: "POST" });
+  const body = await r.json();
+  if (!r.ok) { setStatus(body.detail || "Export failed"); return; }
+  setStatus("Exported " + body.exported_to);
+}
+bindPcaPointer();
+bindWaveformWheel();
+restoreSession();
+syncSide();
+window.addEventListener("resize", syncSide);
+</script>
+</body>
+</html>

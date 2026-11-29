@@ -26,6 +26,7 @@ dev = ["pytest"]
 [project.scripts]
 spikesort = "spikesort.cli:main"
 spikesort-mcp = "spikesort.mcp_server:main"
+spikesort-desktop = "spikesort.desktop:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

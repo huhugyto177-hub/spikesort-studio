@@ -2,6 +2,10 @@
 
 Server name: `spikesort-studio` · Transports: stdio (default), streamable-http (`--port 8001`, endpoint `/mcp`)
 
+While the desktop app is open, prefer `http://127.0.0.1:8765` (`GET /capabilities`). That API shares the process that already holds the file. `POST /open` with the path in `annotations/session.json` reuses it. A separate MCP process must call `open_session`.
+
+Continuous data: `list_continuous`, then `read_continuous(recording_id, stream, channel, t_start, t_stop)`. Streams cover LFP, wideband, and high-pass. `format=auto` opens Plexon, SpikeGLX, Open Ephys, Blackrock, Intan, NWB, Neuralynx, Tucker-Davis, Axon, Spike2, EDF, NeuroExplorer, Alpha Omega, MCS, MEArec, MaxWell, Biocam, NIX, MDA, SpikeGadgets, and Zarr.
+
 All tools return JSON strings. IDs are short strings returned by earlier calls — agents must not invent IDs.
 
 | Tool | Inputs | Returns | Notes |
