@@ -2,7 +2,7 @@
 
 A friendly, step-by-step walkthrough: install it, sort your first session, curate it, export it, and then hand the boring parts to your AI agent.
 
-**Who this is for:** electrophysiologists and their labmates — tetrodes, Neuropixels, MEAs, Utah arrays — whether you currently curate in Offline Sorter, Phy, or a pile of scripts.
+**Who this is for:** electrophysiologists and their labmates — tetrodes, Neuropixels, MEAs, Utah arrays — who review units themselves and want an agent to carry the same session.
 
 ---
 

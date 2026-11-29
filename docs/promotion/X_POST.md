@@ -7,7 +7,7 @@ Video: `spikesort-studio-demo.mp4` (attach to the main post)
 
 ## Main post (attach the demo video)
 
-🧠⚡ I built SpikeSort Studio — an open-source spike sorter in the spirit of Offline Sorter, rebuilt for 2026:
+🧠⚡ I built SpikeSort Studio — an open-source desktop reviewer for spike sorting:
 
 • Plexon PLX/PL2, SpikeGLX, Open Ephys, Blackrock, Intan, NWB & more
 • Kilosort4 / MountainSort5 / Tridesclous2 via SpikeInterface
@@ -24,9 +24,9 @@ github.com/huhugyto177-hub/spikesort-studio
 
 ## Thread version
 
-**1/** 🧠 For 20 years, electrophysiologists have sorted spikes in Offline Sorter: closed, Windows-only, no API, pre-Neuropixels.
+**1/** 🧠 Spike sorting still ends with a person deciding which cluster is a neuron. I wanted that review on my machine, with an identifier I train, and an agent that can run the same session.
 
-I rebuilt the idea for the agent era. Meet **SpikeSort Studio** — free & open source. 🧵
+Meet **SpikeSort Studio** — free and open source. 🧵
 
 **2/** The workflow you know, kept: waveform overlays, PCA feature space, ISI / autocorrelograms, a QC table, manual curation — label good / MUA / noise, combine split units.
 

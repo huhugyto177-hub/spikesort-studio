@@ -1,6 +1,6 @@
 # SpikeSort Studio
 
-### Offline Sorter, rebuilt for humans **and** AI agents
+### A desktop reviewer you train, and an agent that uses it
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
@@ -37,13 +37,9 @@
 
 ## Why SpikeSort Studio?
 
-Offline Sorter is trusted by generations of electrophysiologists — but it is Windows-only, closed-source, predates Neuropixels and modern sorters, and has no API. Meanwhile the field moved:
+Labs record on many probes and sort with more than one algorithm. The review that follows is still a channel-by-channel judgment: which cluster is a neuron, which two clusters are the same cell, and which cloud is noise.
 
-- **Probes:** Neuropixels, HD-MEA, tetrodes, Utah arrays — often in the same lab
-- **Sorters:** Kilosort4, MountainSort5, SpykingCircus2, Tridesclous2 — not one vendor's algorithm
-- **Workflows:** nobody wants to click 200 times per session anymore
-
-SpikeSort Studio keeps the Offline Sorter way of working — waveforms, PCA feature space, ISI/ACG, QC table, manual curation — and adds the two things the classic tool never had: **a modern open engine (SpikeInterface)** and **a first-class agent interface (MCP)**.
+SpikeSort Studio is that review on the desktop. You see PCA, waveforms, ISI, PETH, and LFP for the channel you select. You label the units. Those labels train an identifier you can name and save. Your AI agent uses the same open session — the same file, the same identifier, the same export.
 
 ![Workflow](docs/assets/workflow.svg)
 
@@ -145,7 +141,7 @@ python examples/test_my_recording.py --path "D:\data\session.pl2" --format auto 
 
 Sorter picking, in one line each: **tetrodes → Tridesclous2 or MountainSort5** (CPU, no GPU needed) · **Neuropixels / dense probes → Kilosort4** (GPU) · **when in doubt → MountainSort5**.
 
-> ⚠️ One thing the inspect step tells you: whether your file holds **continuous wideband data** (what raw sorters need) or **only thresholded spike snippets** (common in older Plexon setups — Offline Sorter re-clusters those). If it's snippets-only, you'll see it in the stream list before you waste a sort.
+> A file may hold continuous wideband data, which a raw sorter needs, or only spike snippets already cut at acquisition, plus LFP. The inspect step lists the streams before you start a sort.
 
 ## Supported formats
 
@@ -264,4 +260,4 @@ MIT — see [LICENSE](LICENSE). Use it, fork it, ship it in your lab's pipeline.
 
 ---
 
-*Built on [SpikeInterface](https://spikeinterface.readthedocs.io/). Inspired by Plexon Offline Sorter. Made for the era when your lab partner might be an AI agent.*
+*Built on [SpikeInterface](https://spikeinterface.readthedocs.io/). You train the identifier. Your agent works on the same session.*
