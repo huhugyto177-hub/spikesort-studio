@@ -1,77 +1,147 @@
-# Launch posts for X — SpikeSort Studio
+# Launch posts for X — SpikeSort Studio (v2: hyped + detailed)
 
 Repo: https://github.com/huhugyto177-hub/spikesort-studio
-Video: `spikesort-studio-demo.mp4` (attach to the main post)
+Demo page: https://spikesort-studio.vercel.app
+Video: attach `spikesort-studio-demo-animated.mp4` natively to the main post (do not link it)
+
+Positioning (from the README, use these words): **"A desktop reviewer you train, and an agent that uses it."**
+You label units → your labels train an identifier that belongs to you → your AI agent works the same open session with it → your hand labels always stay in charge.
 
 ---
 
-## Main post (attach the demo video)
+## Main post — standard length (attach the animated video)
 
-🧠⚡ I built SpikeSort Studio — an open-source desktop reviewer for spike sorting:
+🚨 Your AI agent can write code, browse the web, and run your lab meetings.
 
-• Plexon PLX/PL2, SpikeGLX, Open Ephys, Blackrock, Intan, NWB & more
-• Kilosort4 / MountainSort5 / Tridesclous2 via SpikeInterface
-• A desktop reviewer for curation — waveforms, PCA, PETH, QC
-• You train the unit identifier from your own labels
-• An MCP server, so YOUR AI agent (Claude, Codex, Grok, Muse, Cursor) can sort with you
+Now it can sort your spikes. 🧠⚡
 
-Free, MIT, runs locally on your own data. 👇
+Meet **SpikeSort Studio** — a desktop spike-sorting reviewer YOU train, that your agent then uses with you:
+
+You label → it learns your judgment → Claude / Codex / Grok / Muse / Cursor works the same session.
+
+Free. Open source. Your data never leaves your machine. 👇
 github.com/huhugyto177-hub/spikesort-studio
 
 #neuroscience #ephys #BCI #openscience
 
 ---
 
-## Thread version
+## Long post — hyped & detailed (X Premium, attach the animated video)
 
-**1/** 🧠 Spike sorting still ends with a person deciding which cluster is a neuron. I wanted that review on my machine, with an identifier I train, and an agent that can run the same session.
+🧠⚡ **SPIKESORT STUDIO IS LIVE** ⚡🧠
 
-Meet **SpikeSort Studio** — free and open source. 🧵
+Spike sorting has a bottleneck nobody talks about: the SORT is automated, but the REVIEW is still you, alone, clicking channel by channel, deciding neuron vs noise, hundreds of times per session.
 
-**2/** The workflow you know, kept: waveform overlays, PCA feature space, ISI / autocorrelograms, a QC table, manual curation — label good / MUA / noise, combine split units.
+I built the reviewer I always wanted — and then I gave it to my AI agent. 🔥
 
-Plus a desktop reviewer with LFP/wideband streams, PETH, and auto-labels that give their reasons.
+**Meet SpikeSort Studio: a desktop reviewer you train, and an agent that uses it.**
 
-**3/** The engine is modern: SpikeInterface under the hood.
+Here's the loop:
+1️⃣ YOU curate in the desktop app — PCA (2D + 3D), waveforms (200 snippets a unit), ISI with the 2 ms refractory line, PETH aligned to your TTLs, LFP that follows the electrode you selected.
+2️⃣ You label: Good. MUA. Noise. Shift+click, **Combine selected**, done.
+3️⃣ Those labels TRAIN an identifier — yours. Name it, save it. It learns *your* judgment, not some generic model's.
+4️⃣ Then your agent steps in. Claude, Codex, Grok, Muse, Cursor — leave the desktop window open and the agent works the SAME open session over a local API: same file, same identifier, same exports. No re-parsing gigabytes. No second copy of your data.
+5️⃣ And your hand labels? They ALWAYS win. On this session and the next one. The model suggests — you rule. 👑
 
-Formats: Plexon .plx/.pl2, SpikeGLX, Open Ephys, Blackrock, Intan, NWB, Neuralynx, TDT…
-Sorters: Kilosort4, MountainSort5, SpykingCircus2, Tridesclous2 — whatever's installed on your machine.
+Under the hood it's the modern stack, no conversion gymnastics:
+🔹 Formats: Plexon .plx/.pl2, SpikeGLX, Open Ephys, Blackrock, Intan, NWB, Neuralynx, TDT, Axon, Spike2, EDF + more — auto-detected
+🔹 Sorters: Kilosort4, MountainSort5, SpykingCircus2, Tridesclous2 — whatever SpikeInterface finds on your machine
+🔹 Exports: CSV, Phy, MATLAB .mat, NPY/NPZ, XLSX, JSON — waveforms, PCA, and LFP included when you ask
+🔹 QC with integrity: spike counts, firing rates, ISI violations computed from REAL spike trains. SNR only when actually measured — otherwise it says n/a. No invented numbers. Ever.
 
-**4/** The new part: an MCP server.
+Built for real lab reality:
+💾 Huge files stay on YOUR disks — inspect in seconds, validate on a 5-minute slice, then commit to the full sort
+🛡️ Agents act through logged tools, destructive actions preview first, originals never mutated
+🆓 Free, MIT-licensed, runs 100% locally
 
-Your own agent — Claude, Codex, Grok, Muse, Cursor — can load a session, run a sorter, flag bad units, and export, in plain language:
+This is v0.1, built in the open by a working electrophysiologist (19 years of ephys), and it's improving fast. Real-data bug reports are gold — open an issue with your inspect output and it jumps the queue.
 
-"Sort today's PL2, show me units with ISI violations > 2%, export the good ones with LFP."
+⭐ Star it. Clone it. Sort your next session with it — then let your agent do the second one.
+👉 github.com/huhugyto177-hub/spikesort-studio
 
-**5/** Built for real lab reality:
-• Huge files stay on YOUR machine — nothing uploads
-• Inspect first, sort a 5-min slice, then commit to the full session
-• QC you can trust: spike counts & ISI violations from real spike trains; SNR only when actually measured — otherwise n/a
+#neuroscience #ephys #BCI #neurotech #openscience #AIagents #MCP
 
-**6/** Agents are kept honest too: originals never mutated, destructive actions preview first, every action in an audit log, and your hand labels always override the model.
+---
 
-**7/** It's v0.1 and developed in the open by a working electrophysiologist. Real-data bug reports are gold — open an issue with your inspect output.
+## Thread version (9 posts)
 
-⭐ github.com/huhugyto177-hub/spikesort-studio
+**1/** 🚨 Your AI agent writes your code and reads your papers.
+
+Now it can review your spike sorting. 🧠⚡
+
+**SpikeSort Studio** — a desktop reviewer you train, and an agent that uses it. Free, open source, live now. 🧵👇
+
+**2/** The dirty secret of ephys: sorting is automated, REVIEW isn't.
+
+Channel by channel: is this cluster a neuron? Are those two the same cell? Is that cloud just noise?
+
+That's the job SpikeSort Studio is built for — a real desktop reviewer: channel sheet, 2D/3D PCA, waveforms, ISI, PETH, LFP, all live for the channel you select.
+
+**3/** You curate the way an electrophysiologist actually thinks:
+
+🎯 PCA in 2D or 3D, one color per unit, noise in grey
+🌊 Up to 200 waveform snippets per unit
+📏 ISI with the 2 ms refractory line drawn in
+⏱️ PETH from EVERY spike of the unit, aligned to your TTL
+📉 LFP that follows the electrode — select SPK16, you're looking at FP16
+
+**4/** Label it your way: **Good / MUA / Noise.**
+
+Split unit? Shift+click the rows, **Combine selected**, move on.
+
+No dialogs. No wizards. Just judgment, at keyboard speed.
+
+**5/** Now the twist 🔥
+
+Every label you save TRAINS an identifier — a small model of YOUR judgment. Name it. Save it. It belongs to you, not to a vendor's cloud.
+
+Next session, it pre-labels the way YOU would.
+
+**6/** And then… hand it to your agent. 🤖
+
+Claude, Codex, Grok, Muse, Cursor — any MCP agent. Leave the desktop window open and it joins the SAME session through a local API (127.0.0.1:8765): same file, same identifier, same exports.
+
+"Sort today's PL2. Flag ISI violations over 2%. Export the good units with LFP."
+That's a prompt, not a pipeline ticket.
+
+**7/** The engine underneath is the modern open stack:
+
+Formats: Plexon .plx/.pl2 · SpikeGLX · Open Ephys · Blackrock · Intan · NWB · Neuralynx · TDT · and more, auto-detected
+Sorters: Kilosort4 · MountainSort5 · SpykingCircus2 · Tridesclous2 (via SpikeInterface)
+Exports: CSV · Phy · MATLAB · NPY/NPZ · XLSX · JSON — with waveforms, PCA, LFP
+
+**8/** Two promises:
+
+🔒 Your data stays yours. Everything runs locally, originals are never mutated, agent actions are audit-logged, and your hand labels override the model — always.
+
+🔢 No fake QC. Spike counts, rates, ISI violations come from real spike trains. SNR appears only when genuinely measured. Unmeasured = n/a. In 2026, software should not invent your results.
+
+**9/** It's v0.1, MIT, built in the open by a working electrophysiologist — and moving fast.
+
+⭐ Star it, clone it, break it on your weirdest dataset, and tell me what happened:
+github.com/huhugyto177-hub/spikesort-studio
+
+Your next session, you curate. The one after that, your agent helps. 🧠🤖
 
 #neuroscience #ephys #BCI #neurotech #openscience
 
 ---
 
-## Short alt post (for a quote-tweet / second wave)
+## Quote-tweet / second-wave alt
 
-Your AI agent can book flights and write code — why is it still watching you click through spike sorting?
+Every lab is about to have an AI agent.
+Almost none of them can touch the data that actually matters — the spikes.
 
-SpikeSort Studio gives any MCP agent (Claude, Codex, Grok, Muse, Cursor) the sorter: load → sort → QC → curate → export, with an audit log and your labels in charge.
+SpikeSort Studio fixes that: a desktop reviewer you train with your own labels, that any MCP agent (Claude, Codex, Grok, Muse, Cursor) can then work alongside you — same session, your labels in charge.
 
-Open source, MIT, local-first:
+Open source. Local-first. Live today:
 github.com/huhugyto177-hub/spikesort-studio
 
 ---
 
 ## Posting notes
-- Post the main post with the demo video attached (not a link) — native video gets the reach.
-- Pin the thread under it / post the thread an hour later.
-- Best windows: weekday 9–11am ET (US + EU labs awake).
-- Reply to every technical question in the first 2 hours; offer the inspect-first workflow when someone mentions PLX/PL2.
-- Do NOT claim production readiness — v0.1, "developed in the open" is the honest (and better) story.
+- Attach the **animated** video natively to the main post — native video massively out-reaches links.
+- If the account has Premium, use the long post as the opener and pin the thread under it an hour later; otherwise lead with the standard post + thread.
+- Best windows: weekday 9–11 am ET (US + EU labs awake).
+- First 2 hours: answer every technical reply; when someone mentions PLX/PL2, walk them through inspect → slice → sort.
+- Keep the honesty line — "v0.1, built in the open" is the credibility engine, not a weakness.
