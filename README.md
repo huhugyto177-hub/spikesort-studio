@@ -1,119 +1,254 @@
-# SpikeSort Studio — Offline Sorter, rebuilt for humans + AI agents
+# SpikeSort Studio
 
-A modern, open spike sorting app inspired by Plexon Offline Sorter, built on **SpikeInterface**,
-and designed from day 1 to be driven by **any AI agent via MCP** — Claude, Codex, Grok, Muse, Cursor, etc.
+### Offline Sorter, rebuilt for humans **and** AI agents
 
-> Humans curate in the browser. Agents sort via MCP. Same core, same project files, same audit log.
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Built on SpikeInterface](https://img.shields.io/badge/Built%20on-SpikeInterface-orange.svg)](https://spikeinterface.readthedocs.io/)
+[![MCP server](https://img.shields.io/badge/Agent%20interface-MCP-purple.svg)](docs/MCP_TOOLS.md)
+[![Live demo](https://img.shields.io/badge/Demo-spikesort--studio.vercel.app-brightgreen.svg)](https://spikesort-studio.vercel.app)
 
-## Why this exists
-Offline Sorter is trusted (1,700+ papers) but: Windows-only, closed, pre-Neuropixels, no API, no agent access.
-Modern labs use Neuropixels / HD-MEA / tetrodes, Kilosort4 / MountainSort5, and now want an agent to:
-*"load this session, run Kilosort4, show me bad units, merge 12+18, export to NWB"*
-— without clicking 200 times. This app makes that a first-class workflow, not a hack.
+**SpikeSort Studio is a free, open-source spike sorting app for electrophysiology — inspired by Plexon Offline Sorter, built on SpikeInterface, and designed from day one so that *your own AI agent* can run it with you.**
 
-## Two interfaces, one engine
+Humans curate in a desktop reviewer or a browser UI. Agents — Claude, Codex, Grok, Muse, Cursor — drive the exact same engine through MCP. Same session, same files, same audit log.
 
-```
-┌─────────────────┐     ┌──────────────────┐     ┌─────────────────────┐
-│  Web UI         │     │  MCP Server      │     │  Python API / CLI   │
-│  (Offline Sorter│────▶│  FastMCP         │────▶│  spikesort.core     │
-│   -like)        │     │  stdio + HTTP    │     │  SpikeInterface     │
-└─────────────────┘     └──────────────────┘     └─────────────────────┘
- Timeline | Waveforms | PCA/Feature space | ISI | ACG | QC table
-```
+> *"Load today's PL2, run the sorter, flag the bad units, combine the split ones, and export the good units with LFP."*
+> — that's not a roadmap item. That's a prompt you can give your agent today.
 
-### Web UI (human curation, like OFS)
-- **Timeline View:** continuous trace + raster, time segments (named, colored, toggleable)
-- **Waveform View:** overlaid waveforms, mean ± SD template, overlapping-spike highlight
-- **Feature Space:** 2D/3D PCA / peak / valley / energy / FWHM — lasso, box, template sort
-- **Cluster Views:** Clusters vs Time, Templates vs Time, Sort Quality vs Time (drift tracking)
-- **QC Panel:** SNR, ISI violations, presence ratio, amplitude cutoff, isolation distance, L-ratio,
-  firing rate, amplitude — sortable table, auto-curation suggestions
-- **Curation:** merge / split / label (good / mua / noise / artifact), invalidate waveforms, undo history
-- **Batch & Scan:** parameter scan for a sorter, batch mode across sessions/channels
+![Architecture](docs/assets/architecture.svg)
 
-### MCP Server (agent curation)
-Any MCP client can connect — no vendor lock-in:
+---
 
-| Client | Transport | Config |
-|---|---|---|
-| Claude Desktop / Claude Code | stdio | `configs/claude_desktop_config.json` |
-| Muse | streamable-http | `http://127.0.0.1:8001/mcp` |
-| Codex / Cursor / Windsurf | stdio or http | `configs/mcp.json` |
-| Grok / custom agent | stdio or http | same |
+## Table of contents
+- [Why SpikeSort Studio?](#why-spikesort-studio)
+- [What you get](#what-you-get)
+- [Quick start (5 minutes, no data needed)](#quick-start-5-minutes-no-data-needed)
+- [Your first real recording](#your-first-real-recording)
+- [Supported formats](#supported-formats)
+- [Sorters](#sorters)
+- [Connect your AI agent](#connect-your-ai-agent)
+- [Quality control you can trust](#quality-control-you-can-trust)
+- [Exports](#exports)
+- [Working with huge files](#working-with-huge-files)
+- [Guides](#guides)
+- [Honest status & limitations](#honest-status--limitations)
+- [Roadmap](#roadmap)
+- [License](#license)
 
-**14 MCP tools** (see `docs/MCP_TOOLS.md`):
-`list_recordings`, `load_recording`, `inspect_recording`, `preprocess_recording`,
-`list_sorters`, `run_sorting`, `get_sorting_summary`, `compute_quality_metrics`,
-`list_units`, `get_unit_detail`, `merge_units`, `split_unit`, `label_units`,
-`export_sorting`
+---
 
-Plus 2 prompts: `sort_session_end_to_end`, `curate_with_qc_rules`
-And resources: `spikesort://recordings`, `spikesort://sortings/{id}/summary`
+## Why SpikeSort Studio?
 
-### Core engine (SpikeInterface)
-- **Formats:** NWB, SpikeGLX, OpenEphys, Blackrock, Intan, Plexon PLX/PL2, Neuroscope,
-  EDF, BrainVision, MEArec synthetic, raw binary — via SpikeInterface extractors
-- **Preprocessing:** bandpass 300–6000 Hz, common median/average reference, whitening,
-  bad-channel detection/removal, phase shift, artifact removal
-- **Sorters:** Kilosort4 (GPU, Neuropixels default), Kilosort2/3, MountainSort5 (CPU, no GPU),
-  SpykingCircus2, Tridesclous2, HerdingSpikes, IronClust — whatever `installed_sorters()` finds
-- **Post:** SortingAnalyzer — waveforms, templates, PCA, spike amplitudes, unit locations
-- **Export:** NWB, Phy (for manual curation), CSV/NPY spike times, MATLAB .mat, NeuroExplorer .nex (planned)
+Offline Sorter is trusted by generations of electrophysiologists — but it is Windows-only, closed-source, predates Neuropixels and modern sorters, and has no API. Meanwhile the field moved:
 
-## Quick start
+- **Probes:** Neuropixels, HD-MEA, tetrodes, Utah arrays — often in the same lab
+- **Sorters:** Kilosort4, MountainSort5, SpykingCircus2, Tridesclous2 — not one vendor's algorithm
+- **Workflows:** nobody wants to click 200 times per session anymore
 
+SpikeSort Studio keeps the Offline Sorter way of working — waveforms, PCA feature space, ISI/ACG, QC table, manual curation — and adds the two things the classic tool never had: **a modern open engine (SpikeInterface)** and **a first-class agent interface (MCP)**.
+
+![Workflow](docs/assets/workflow.svg)
+
+## What you get
+
+### 🖥️ Desktop reviewer (the main app)
+A native PySide6 app for hands-on curation, in the style Offline Sorter users already know:
+
+![Desktop reviewer](docs/assets/desktop-layout.svg)
+
+- Color-coded unit list by channel; click to inspect, label **good / MUA / noise**, or **combine** split units
+- Waveform overlays and mean templates, per-channel **PCA**, autocorrelograms, ISI histograms
+- Continuous streams — **LFP, wideband, high-pass** — with a spike raster, events, and **PETH** (peri-event time histograms)
+- **Auto-labeling with reasons** for every unit, plus a trainable **Elman-RNN unit identifier** — and *teacher labels always win over the model*
+- While the desktop app is open, agents talk to it directly at `http://127.0.0.1:8765` — they reuse the file you've already loaded instead of re-parsing gigabytes
+
+### 🌐 Web UI
+A browser interface (FastAPI + a single-page UI) with timeline, waveform, feature-space and QC views — try the static demo at **[spikesort-studio.vercel.app](https://spikesort-studio.vercel.app)**. The demo runs in your browser; real sorting always runs locally, next to your data.
+
+### 🤖 MCP server for AI agents
+One MCP server, every agent — no vendor lock-in:
+
+![Agent flow](docs/assets/agent-flow.svg)
+
+| Agent client | How it connects |
+|---|---|
+| Claude Desktop / Claude Code | stdio — `configs/claude_desktop_config.json` |
+| Muse | streamable-http — `http://127.0.0.1:8001/mcp` |
+| Codex / Cursor / Windsurf | stdio or http — `configs/mcp.json` |
+| Grok / your own agent | stdio or http — same configs |
+
+Full tool reference, safety model, and copy-paste prompts: **[docs/MCP_TOOLS.md](docs/MCP_TOOLS.md)** and **[examples/agent_prompts.md](examples/agent_prompts.md)**.
+
+### ⌨️ CLI for scripts
+Every command prints JSON, so scripts and agents can chain them:
 ```bash
-cd spike-sorter-app
-pip install -e ".[all]"        # or: pip install spikeinterface[mcp,web]
-# 1) Demo with synthetic data (no real recording needed)
+spikesort capabilities   # what this install can do
+spikesort demo           # synthetic session + unit metrics
+spikesort formats        # acquisition systems this install can open
+spikesort sorters        # sorters installed on this machine
+spikesort export SORTING_ID csv   # csv · units · json · npy · npz · mat · xlsx · phy
+```
+
+## Quick start (5 minutes, no data needed)
+
+**Prerequisites:** Python 3.10+ and Git. Everything installs into a local virtual environment — your system Python and your data are untouched.
+
+**Windows (PowerShell) — one command does everything:**
+```powershell
+git clone https://github.com/huhugyto177-hub/spikesort-studio.git
+cd spikesort-studio
+powershell -ExecutionPolicy Bypass -File setup_pc.ps1
+```
+**Mac / Linux:**
+```bash
+git clone https://github.com/huhugyto177-hub/spikesort-studio.git
+cd spikesort-studio
+bash setup_pc.sh
+```
+The setup script checks your Python, builds the environment, installs SpikeInterface and the app, and runs a synthetic smoke test so you know the install works *before* you point it at real data.
+
+**Then try the three faces of the app:**
+```bash
+# 1) Desktop reviewer
+python -m spikesort.desktop
+
+# 2) Web UI  →  http://localhost:8000
+uvicorn spikesort.api:app --port 8000
+
+# 3) MCP server for your agent (stdio)
+python -m spikesort.mcp_server
+#    …or HTTP for remote agents:
+python -m spikesort.mcp_server --transport streamable-http --port 8001
+```
+
+No recording handy? Generate the synthetic demo and sort it end-to-end:
+```bash
 python examples/make_synthetic_demo.py
 python -m spikesort.cli demo
-
-# 2) Web UI
-uvicorn spikesort.api:app --reload --port 8000   # http://localhost:8000
-
-# 3) MCP — stdio (Claude Desktop / Codex)
-python -m spikesort.mcp_server
-# MCP — HTTP (Muse / remote agents)
-python -m spikesort.mcp_server --transport streamable-http --port 8001
-# -> http://127.0.0.1:8001/mcp
 ```
 
-Try it with your agent — paste this prompt:
-> Use SpikeSort: load the demo recording, preprocess with bandpass + CMR,
-> run mountainsort5, compute quality metrics, list units with ISI violations > 0.02,
-> label those as noise, merge any pair the auto-merge suggests, and export to Phy.
+## Your first real recording
+
+Worked example — a Plexon session (full guide: **[docs/TESTING.md](docs/TESTING.md)** and **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)**):
+
+```bash
+# Step 1 — ALWAYS inspect first (fast, reads headers/streams only)
+python examples/test_my_recording.py --path "D:\data\session.pl2" --format auto --inspect-only
+
+# Step 2 — sort a 5-minute slice to validate the pipeline
+python examples/test_my_recording.py --path "D:\data\session.pl2" --format auto --sorter tridesclous2 --max-seconds 300
+
+# Step 3 — full session, once the slice looks right
+python examples/test_my_recording.py --path "D:\data\session.pl2" --format auto --sorter tridesclous2
+```
+
+Sorter picking, in one line each: **tetrodes → Tridesclous2 or MountainSort5** (CPU, no GPU needed) · **Neuropixels / dense probes → Kilosort4** (GPU) · **when in doubt → MountainSort5**.
+
+> ⚠️ One thing the inspect step tells you: whether your file holds **continuous wideband data** (what raw sorters need) or **only thresholded spike snippets** (common in older Plexon setups — Offline Sorter re-clusters those). If it's snippets-only, you'll see it in the stream list before you waste a sort.
+
+## Supported formats
+
+`format=auto` detects the system from the file. Continuous streams (LFP / wideband / high-pass), events, and already-sorted units are read where the format provides them.
+
+| Family | Formats |
+|---|---|
+| **Plexon** | `.plx` (v100–106), `.pl2` |
+| **Neuropixels / Imec** | SpikeGLX |
+| **Open Ephys** | legacy + binary |
+| **Blackrock** | `.nsx` / `.nev` |
+| **Intan** | `.rhd` / `.rhs` |
+| **Standard** | NWB, EDF, BrainVision |
+| **Also** | Neuralynx, Tucker-Davis (TDT), Axon, Spike2, NeuroExplorer, Alpha Omega, MCS, MEArec, MaxWell, Biocam, NIX, MDA, SpikeGadgets, Zarr, raw binary |
+
+## Sorters
+
+Any sorter SpikeInterface finds installed on your machine: **Kilosort4** (GPU; Neuropixels default), Kilosort 2/3, **MountainSort5** (CPU), **SpykingCircus2**, **Tridesclous2**, HerdingSpikes, IronClust. Run `spikesort sorters` to see yours. Preprocessing built in: bandpass 300–6000 Hz, common median/average reference, whitening, bad-channel detection/removal.
+
+## Connect your AI agent
+
+1. Start the MCP server (stdio or http, above) — or just open the desktop app and let the agent use its built-in API on port 8765.
+2. Paste the matching config from `configs/` into your agent (Claude Desktop, Codex, Cursor, Muse, Grok…).
+3. Give it a job. Starter prompts that work today:
+
+> *"Use SpikeSort Studio: open my session, list the continuous streams, sort it with Tridesclous2, compute quality metrics, and show me every unit with ISI violations above 2%."*
+
+> *"Label the units the auto-labeler called noise, but show me the list first — don't export anything yet."*
+
+> *"Export the good units to CSV and Phy, including waveforms, PCA, and LFP, for the time range I selected."*
+
+**Safety model:** agents act through logged tools, destructive operations support `dry_run` previews, originals are never mutated, teacher labels override model suggestions, and every action lands in an audit log. Details: [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md).
+
+## Quality control you can trust
+
+Spike sorting software should never invent numbers. In SpikeSort Studio:
+
+- **Spike counts, firing rates, and ISI-violation fractions are computed from the actual spike trains** of your sorting.
+- **SNR is shown only when it was genuinely measured** from waveforms (or provided by the sorter). Unmeasured = `n/a`, never a plausible-looking estimate.
+- Auto-labels always come with **reasons**, and you can overrule every one of them.
+
+## Exports
+
+`csv` (spike times) · `units` · `json` · `npy` · `npz` · `mat` (MATLAB) · `xlsx` · `phy` (continue curation in Phy). Options: include/exclude noise units, waveforms, PCA, and **LFP**; restrict to a selected time range or export the whole recording.
+
+## Working with huge files
+
+Real ephys data is huge — the app is built for that reality:
+
+- **Nothing is uploaded anywhere.** Sorting runs on your machine, next to your disks. (The Vercel page is a browser demo only.)
+- **Inspect first** — headers and stream info, in seconds.
+- **Slice to validate** — `--max-seconds 300` proves the pipeline on 5 minutes before you commit hours.
+- **Agents reuse the open file** through the desktop API instead of re-parsing it in a second process.
+
+## Guides
+
+| Guide | What it's for |
+|---|---|
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Step-by-step: install → first sort → curation → export → agents |
+| [docs/TESTING.md](docs/TESTING.md) | Testing on your own recordings, incl. the Plexon path |
+| [docs/PC_DEPLOY.md](docs/PC_DEPLOY.md) | Installing on your own PC; how an agent can work there with you |
+| [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md) | Every MCP tool, the desktop Agent API, the safety model |
+| [docs/DESIGN.md](docs/DESIGN.md) | Architecture and design decisions |
+| [examples/agent_prompts.md](examples/agent_prompts.md) | Copy-paste prompts for your agent |
 
 ## Project layout
+
 ```
-src/spikesort/core.py       # SpikeInterface wrapper, project/session store (no UI deps)
-src/spikesort/mcp_server.py # FastMCP server — all agent tools
-src/spikesort/api.py        # FastAPI backend for the web UI
-src/spikesort/cli.py        # CLI: demo, sort, serve
-web/index.html              # Single-file OFS-like UI (waveform canvas, PCA, QC table)
-configs/                    # Ready-to-paste MCP configs per client
-examples/                   # Synthetic demo + agent prompt examples
-docs/DESIGN.md              # Full architecture & roadmap
-docs/MCP_TOOLS.md           # Tool schemas, safety model
+src/spikesort/core.py             # engine: formats, sorting, QC, export (no UI deps)
+src/spikesort/desktop.py          # PySide6 desktop reviewer
+src/spikesort/agent_api.py        # agent API inside the desktop process (127.0.0.1:8765)
+src/spikesort/mcp_server.py       # MCP server — stdio + streamable-http
+src/spikesort/api.py              # FastAPI backend for the web UI
+src/spikesort/identifier.py       # trainable Elman-RNN unit identifier
+src/spikesort/cli.py              # CLI (JSON out)
+web/index.html                    # web UI
+configs/                          # ready-to-paste MCP configs per agent client
+examples/                         # synthetic demo, test-my-recording script, agent prompts
+docs/                             # guides, design, figures (docs/assets)
 ```
 
-## Safety model for agents
-- Agents work on a **copy / branch** of a sorting by default; merges/labels are logged, undoable.
-- Destructive ops (`label_units`, `merge_units`) return a preview first if `dry_run=true`.
-- Every agent action writes to `project/audit_log.jsonl` — who, when, tool, args, before/after.
-- File access is scoped to the project folder you open — no arbitrary filesystem access.
+## Honest status & limitations
+
+This is **v0.1, under active development** — built by a working electrophysiologist, tested daily on real lab data, and improving in the open. Known limits, stated plainly:
+
+- Real-file end-to-end verification is ongoing (Plexon PLX/PL2 + tetrodes first; SpikeGLX/NWB next).
+- Full SortingAnalyzer-based quality metrics (isolation distance, L-ratio, waveform-template SNR for every unit) are on the v0.2 list; until then some secondary metrics are placeholders and are being replaced with measured values — the headline metrics above are real.
+- Snippet-only files (no continuous stream) need the planned re-clustering mode; the inspect step tells you if that's your file.
+- The product name is a working name. 🙂
+
+Found a bug on your data? Open an issue with the inspect output — real-data reports drive the roadmap.
 
 ## Roadmap
-- [x] v0.1 Scaffold: core + MCP (14 tools) + FastAPI + web UI skeleton + synthetic demo
-- [ ] v0.2 Real-file E2E: SpikeGLX + NWB load, Kilosort4 + MountainSort5 verified, Phy export round-trip
-- [ ] v0.3 Curation parity with OFS: template sort, scan mode, time-segment sorting, .nex export
-- [ ] v0.4 Drift / motion correction view, sorter comparison (agreement matrix), auto-curation models
-- [ ] v0.5 Desktop packaging (Tauri/Electron wrapper) + MCP Registry listing (like Data Figure Studio)
-- [ ] v1.0 Multi-session batch, cloud GPU sorting job queue
 
-## Name — open decision
-Working name: **SpikeSort Studio**. Alternatives: SortLab AI, SpikeStudio, OpenSorter.
-Pick one before GitHub / domain / MCP Registry — same lesson as AgentToolsAtlas / GoFigure.
+- [x] **v0.1** — Core engine + desktop reviewer + web UI + MCP server + agent API + synthetic demo
+- [ ] **v0.2** — Real-file E2E across formats, SortingAnalyzer QC, Phy export round-trip, tetrode grouping
+- [ ] **v0.3** — Snippet re-clustering mode, sorter comparison (agreement matrix), parameter scan parity
+- [ ] **v0.4** — Drift/motion views, batch across sessions, packaged desktop installer
+- [ ] **v1.0** — MCP Registry listing, multi-session projects, cloud-GPU job queue (opt-in)
 
-License: MIT (proposed)
+## License
+
+MIT — see [LICENSE](LICENSE). Use it, fork it, ship it in your lab's pipeline.
+
+---
+
+*Built on [SpikeInterface](https://spikeinterface.readthedocs.io/). Inspired by Plexon Offline Sorter. Made for the era when your lab partner might be an AI agent.*
