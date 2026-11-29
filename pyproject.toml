@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "spikesort-studio"
 version = "0.1.0"
-description = "Offline-Sorter-like spike sorting app for humans and AI agents (MCP)"
+description = "Desktop spike-sorting reviewer. You train the identifier from your own labels, and your AI agent uses the same open session."
 requires-python = ">=3.10"
 dependencies = [
   "numpy>=1.24",
