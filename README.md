@@ -6,11 +6,8 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Built on SpikeInterface](https://img.shields.io/badge/Built%20on-SpikeInterface-orange.svg)](https://spikeinterface.readthedocs.io/)
 [![MCP server](https://img.shields.io/badge/Agent%20interface-MCP-purple.svg)](docs/MCP_TOOLS.md)
-[![Live demo](https://img.shields.io/badge/Demo-spikesort--studio.vercel.app-brightgreen.svg)](https://spikesort-studio.vercel.app)
 
-**SpikeSort Studio is a free, open-source spike sorting app for electrophysiology — inspired by Plexon Offline Sorter, built on SpikeInterface, and designed from day one so that *your own AI agent* can run it with you.**
-
-Humans curate in a desktop reviewer or a browser UI. Agents — Claude, Codex, Grok, Muse, Cursor — drive the exact same engine through MCP. Same session, same files, same audit log.
+**SpikeSort Studio is a desktop spike-sorting reviewer that you and your AI agent use together.** You label units in the app. Those labels train an identifier that belongs to you. Claude, Codex, Grok, Muse, or Cursor can then open the same session, apply that identifier, and export — while every label you saved by hand stays in charge.
 
 > *"Load today's PL2, run the sorter, flag the bad units, combine the split ones, and export the good units with LFP."*
 > — that's not a roadmap item. That's a prompt you can give your agent today.
@@ -27,6 +24,7 @@ Humans curate in a desktop reviewer or a browser UI. Agents — Claude, Codex, G
 - [Supported formats](#supported-formats)
 - [Sorters](#sorters)
 - [Connect your AI agent](#connect-your-ai-agent)
+- [Train the identifier yourself](#train-the-identifier-yourself)
 - [Quality control you can trust](#quality-control-you-can-trust)
 - [Exports](#exports)
 - [Working with huge files](#working-with-huge-files)
@@ -67,13 +65,10 @@ The same screen, named:
 - **PETH** uses every spike of the selected unit, aligned to the chosen TTL.
 - **LFP** follows the electrode number, so SPK16 opens FP16. Wideband and high-pass streams are available when the file has them.
 - Label with **Good**, **Mua**, or **Noise**. Shift+click several rows, then **Combine selected**.
-- **Train on this channel** updates the named identifier. Labels you saved by hand stay in place.
-- While this window is open, agents use `http://127.0.0.1:8765` and reuse the file already loaded.
+- **Train on this channel** is how you teach the identifier. Check it on a channel you have labeled. Name the identifier and press **Save**. Labels you saved by hand stay in place, on this session and on the next one.
+- Leave the window open. An agent uses `http://127.0.0.1:8765` and works on the file already loaded.
 
-### 🌐 Web UI
-A browser interface (FastAPI + a single-page UI) with timeline, waveform, feature-space and QC views — try the static demo at **[spikesort-studio.vercel.app](https://spikesort-studio.vercel.app)**. The demo runs in your browser; real sorting always runs locally, next to your data.
-
-### 🤖 MCP server for AI agents
+### 🤖 Your AI agent, on the same session
 One MCP server, every agent — no vendor lock-in:
 
 ![Agent flow](docs/assets/agent-flow.svg)
@@ -115,19 +110,17 @@ bash setup_pc.sh
 ```
 The setup script checks your Python, builds the environment, installs SpikeInterface and the app, and runs a synthetic smoke test so you know the install works *before* you point it at real data.
 
-**Then try the three faces of the app:**
+**Then open the reviewer, and point your agent at it:**
 ```bash
-# 1) Desktop reviewer
+# Desktop reviewer — you label units and train the identifier here
 python -m spikesort.desktop
 
-# 2) Web UI  →  http://localhost:8000
-uvicorn spikesort.api:app --port 8000
-
-# 3) MCP server for your agent (stdio)
+# MCP server, if your agent connects over stdio or HTTP
 python -m spikesort.mcp_server
-#    …or HTTP for remote agents:
 python -m spikesort.mcp_server --transport streamable-http --port 8001
 ```
+
+With the desktop window open, the agent can skip a second parse and call `http://127.0.0.1:8765`.
 
 No recording handy? Generate the synthetic demo and sort it end-to-end:
 ```bash
@@ -174,8 +167,10 @@ Any sorter SpikeInterface finds installed on your machine: **Kilosort4** (GPU; N
 
 ## Connect your AI agent
 
-1. Start the MCP server (stdio or http, above) — or just open the desktop app and let the agent use its built-in API on port 8765.
-2. Paste the matching config from `configs/` into your agent (Claude Desktop, Codex, Cursor, Muse, Grok…).
+The desktop app is the session. Open a recording there, then let the agent work on that same file.
+
+1. Leave SpikeSort Studio open. The agent API is already at `http://127.0.0.1:8765`. `GET /capabilities` lists the routes. `POST /open` reuses a file this process has loaded.
+2. Or start `python -m spikesort.mcp_server` and paste a config from `configs/` into Claude Desktop, Codex, Cursor, Muse, or Grok. A separate MCP process does not see the desktop's memory, so it calls `open_session` itself.
 3. Give it a job. Starter prompts that work today:
 
 > *"Use SpikeSort Studio: open my session, list the continuous streams, sort it with Tridesclous2, compute quality metrics, and show me every unit with ISI violations above 2%."*
@@ -184,7 +179,19 @@ Any sorter SpikeInterface finds installed on your machine: **Kilosort4** (GPU; N
 
 > *"Export the good units to CSV and Phy, including waveforms, PCA, and LFP, for the time range I selected."*
 
-**Safety model:** agents act through logged tools, destructive operations support `dry_run` previews, originals are never mutated, teacher labels override model suggestions, and every action lands in an audit log. Details: [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md).
+**Safety model:** agents act through logged tools, destructive operations support `dry_run` previews, originals are never mutated, and every action lands in an audit log. The identifier may suggest a label. A label you saved yourself replaces that suggestion. Details: [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md).
+
+## Train the identifier yourself
+
+The identifier is an Elman RNN that learns the way *you* mark good units, MUA, and noise. It does not ship with a finished judgment of your data. You build it.
+
+1. Label units in the desktop app. Those labels are the teacher set.
+2. Check **Train on this channel** for each channel that should update the model. The box clears when you change channel, so you opt in one channel at a time.
+3. Type a name and press **Save**. You can keep more than one identifier and switch among them.
+4. Press **Train identifier** to fit the weights, then **Apply identifier** on a later session. Each unit shows the label and the model's probability.
+5. A label you entered by hand is kept. The probability is still shown beside it, so you can see what the model would have said.
+
+Weights and the model card stay on your machine, under `annotations/identifiers/`.
 
 ## Quality control you can trust
 
@@ -202,7 +209,7 @@ Spike sorting software should never invent numbers. In SpikeSort Studio:
 
 Real ephys data is huge — the app is built for that reality:
 
-- **Nothing is uploaded anywhere.** Sorting runs on your machine, next to your disks. (The Vercel page is a browser demo only.)
+- **Nothing is uploaded anywhere.** Sorting and identifier training run on your machine, next to your disks.
 - **Inspect first** — headers and stream info, in seconds.
 - **Slice to validate** — `--max-seconds 300` proves the pipeline on 5 minutes before you commit hours.
 - **Agents reuse the open file** through the desktop API instead of re-parsing it in a second process.
@@ -225,10 +232,8 @@ src/spikesort/core.py             # engine: formats, sorting, QC, export (no UI 
 src/spikesort/desktop.py          # PySide6 desktop reviewer
 src/spikesort/agent_api.py        # agent API inside the desktop process (127.0.0.1:8765)
 src/spikesort/mcp_server.py       # MCP server — stdio + streamable-http
-src/spikesort/api.py              # FastAPI backend for the web UI
-src/spikesort/identifier.py       # trainable Elman-RNN unit identifier
+src/spikesort/identifier.py       # identifier you train from your own labels
 src/spikesort/cli.py              # CLI (JSON out)
-web/index.html                    # web UI
 configs/                          # ready-to-paste MCP configs per agent client
 examples/                         # synthetic demo, test-my-recording script, agent prompts
 docs/                             # guides, design, figures (docs/assets)
@@ -247,7 +252,7 @@ Found a bug on your data? Open an issue with the inspect output — real-data re
 
 ## Roadmap
 
-- [x] **v0.1** — Core engine + desktop reviewer + web UI + MCP server + agent API + synthetic demo
+- [x] **v0.1** — Desktop reviewer, agent API, MCP server, and an identifier you train yourself
 - [ ] **v0.2** — Real-file E2E across formats, SortingAnalyzer QC, Phy export round-trip, tetrode grouping
 - [ ] **v0.3** — Snippet re-clustering mode, sorter comparison (agreement matrix), parameter scan parity
 - [ ] **v0.4** — Drift/motion views, batch across sessions, packaged desktop installer

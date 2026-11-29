@@ -26,15 +26,15 @@ bash setup_pc.sh
 
 > Already have a Python environment you like? `pip install -e ".[full]"` from the repo root works too. Kilosort4 users: `pip install kilosort` and make sure your GPU drivers are current.
 
-## 2. Meet the three interfaces
+## 2. The desktop app and your agent
 
 | Interface | Launch | Best for |
 |---|---|---|
-| **Desktop reviewer** | `python -m spikesort.desktop` | Daily curation — waveforms, PCA, labels, exports |
-| **Web UI** | `uvicorn spikesort.api:app --port 8000` → http://localhost:8000 | Quick looks, demos, a second screen |
-| **MCP server** | `python -m spikesort.mcp_server` | Letting your AI agent drive |
+| **Desktop reviewer** | `python -m spikesort.desktop` | Label units, train the identifier, export |
+| **Agent on that window** | already at `http://127.0.0.1:8765` | The agent reuses the file you opened |
+| **MCP server** | `python -m spikesort.mcp_server` | An agent in its own process |
 
-You can mix them freely — they share one engine and one audit log.
+Open the desktop app first when you want the agent to work on a file that is already loaded.
 
 ## 3. Your first sort (synthetic, 2 minutes)
 
@@ -81,9 +81,15 @@ Drop `--max-seconds` and let it run. CPU sorters on hours of tetrode data take a
 5. **Combine** units that are obviously one neuron split in two (same channel, complementary waveforms, cross-refractory in the CCG sense). Select ≥2 same-channel units and combine.
 6. **Watch the streams.** Toggle LFP / wideband / high-pass under the raster to sanity-check artifacts and drift.
 
-## 6. Train the unit identifier (optional, powerful)
+## 6. Train the identifier yourself
 
-Once you've hand-labeled a session or two, use **Train identifier** in the desktop app. It fits a small Elman-RNN on *your* labeling style (weights in `annotations/identifier_rnn.npz`). Future sessions get suggestions in your style — and your manual labels still always win.
+The identifier learns your judgments. It starts from the labels you enter.
+
+1. Mark units **Good**, **Mua**, or **Noise**. Those labels are the teacher set.
+2. Check **Train on this channel** only for channels you want in the model. The box clears when you switch channel.
+3. Type a name and press **Save**. You can keep more than one identifier.
+4. Press **Train identifier**. The weights are an Elman RNN stored under `annotations/identifiers/` on this machine.
+5. On a later session, press **Apply identifier**. Each row shows the label and a probability. A label you saved by hand stays, and the probability is shown beside it.
 
 ## 7. Export
 

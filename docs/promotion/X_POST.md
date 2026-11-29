@@ -1,7 +1,6 @@
 # Launch posts for X — SpikeSort Studio
 
 Repo: https://github.com/huhugyto177-hub/spikesort-studio
-Demo: https://spikesort-studio.vercel.app
 Video: `spikesort-studio-demo.mp4` (attach to the main post)
 
 ---
@@ -13,7 +12,8 @@ Video: `spikesort-studio-demo.mp4` (attach to the main post)
 • Plexon PLX/PL2, SpikeGLX, Open Ephys, Blackrock, Intan, NWB & more
 • Kilosort4 / MountainSort5 / Tridesclous2 via SpikeInterface
 • A desktop reviewer for curation — waveforms, PCA, PETH, QC
-• And an MCP server, so YOUR AI agent (Claude, Codex, Grok, Muse, Cursor) can sort with you
+• You train the unit identifier from your own labels
+• An MCP server, so YOUR AI agent (Claude, Codex, Grok, Muse, Cursor) can sort with you
 
 Free, MIT, runs locally on your own data. 👇
 github.com/huhugyto177-hub/spikesort-studio
@@ -53,7 +53,6 @@ Your own agent — Claude, Codex, Grok, Muse, Cursor — can load a session, run
 **7/** It's v0.1 and developed in the open by a working electrophysiologist. Real-data bug reports are gold — open an issue with your inspect output.
 
 ⭐ github.com/huhugyto177-hub/spikesort-studio
-Demo: spikesort-studio.vercel.app
 
 #neuroscience #ephys #BCI #neurotech #openscience
 

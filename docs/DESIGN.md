@@ -33,7 +33,7 @@ From Plexon OFS v4 (verified 2026-11-27):
 - **Graceful degradation:** if SpikeInterface / a sorter isn't installed, core falls back to a
   synthetic numpy backend so the UI + MCP can be demoed and tested anywhere (incl. this VM, no GPU).
 - **Jobs are async:** sorting can take minutes-hours. `run_sorting` returns a job_id;
-  `get_sorting_summary` polls. Web UI shows progress; agent gets the same via tool calls.
+  `get_sorting_summary` polls. The desktop app shows progress; an agent gets the same through the local API.
 
 ## 4. Data flow — agent end-to-end
 ```
@@ -44,7 +44,7 @@ Agent: run_sorting(recording_id, sorter="kilosort4")  -> job_id
 Agent: compute_quality_metrics(sorting_id)            -> per-unit QC table
 Agent: list_units(sorting_id, min_snr=5, max_isi_violation=0.02)
 Agent: merge_units(...) / label_units(..., dry_run=true -> confirm)
-Human: opens web UI, sees exactly that sorting, waveforms, audit log of agent actions
+Human: opens the desktop reviewer, sees that sorting, and trains the identifier from those labels
 Agent/Human: export_sorting(sorting_id, format="phy" | "nwb" | "csv")
 ```
 

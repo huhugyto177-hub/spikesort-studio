@@ -30,7 +30,7 @@ python examples/test_my_recording.py --path synthetic --format synthetic --inspe
 
 Write-Host "`nSETUP DONE. Next steps:" -ForegroundColor Green
 Write-Host "  Desktop:     .\.venv\Scripts\python.exe -m spikesort.desktop"
-Write-Host "  Web UI:      .\.venv\Scripts\Activate.ps1; `$env:PYTHONPATH='src'; uvicorn spikesort.api:app --port 8000   (open http://localhost:8000)"
+Write-Host "  Agent API:   http://127.0.0.1:8765 while the desktop app is open"
 Write-Host "  MCP (stdio): .\.venv\Scripts\python.exe -m spikesort.mcp_server"
 Write-Host "  MCP (http):  .\.venv\Scripts\python.exe -m spikesort.mcp_server --transport streamable-http --port 8001"
 Write-Host "  Test a Plexon file (inspect first!):"

@@ -18,7 +18,7 @@
 git clone https://github.com/huhugyto177-hub/spikesort-studio.git
 cd spikesort-studio
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[full]"     # SpikeInterface + MountainSort5 + web UI
+pip install -e ".[full]"     # SpikeInterface + MountainSort5
 # Kilosort4 (GPU/Neuropixels) also: pip install kilosort
 
 # Step 1 — just check your file loads (do this first!)
