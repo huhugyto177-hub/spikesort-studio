@@ -29,6 +29,7 @@ python -m spikesort.cli demo
 python examples/test_my_recording.py --path synthetic --format synthetic --inspect-only
 
 Write-Host "`nSETUP DONE. Next steps:" -ForegroundColor Green
+Write-Host "  Desktop:     .\.venv\Scripts\python.exe -m spikesort.desktop"
 Write-Host "  Web UI:      .\.venv\Scripts\Activate.ps1; `$env:PYTHONPATH='src'; uvicorn spikesort.api:app --port 8000   (open http://localhost:8000)"
 Write-Host "  MCP (stdio): .\.venv\Scripts\python.exe -m spikesort.mcp_server"
 Write-Host "  MCP (http):  .\.venv\Scripts\python.exe -m spikesort.mcp_server --transport streamable-http --port 8001"

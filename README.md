@@ -52,15 +52,23 @@ SpikeSort Studio keeps the Offline Sorter way of working — waveforms, PCA feat
 ## What you get
 
 ### 🖥️ Desktop reviewer (the main app)
-A native PySide6 app for hands-on curation, in the style Offline Sorter users already know:
+A native PySide6 app for hands-on curation. This is the built-in demo. The selected channel row is blue, and the active PCA tab — here **3D** — is blue as well.
 
-![Desktop reviewer](docs/assets/desktop-layout.svg)
+![SpikeSort Studio desktop reviewer showing the channel sheet, 3D PCA, waveforms, PETH, ISI, the unit list, and LFP.](docs/images/reviewer.png)
 
-- Color-coded unit list by channel; click to inspect, label **good / MUA / noise**, or **combine** split units
-- Waveform overlays and mean templates, per-channel **PCA**, autocorrelograms, ISI histograms
-- Continuous streams — **LFP, wideband, high-pass** — with a spike raster, events, and **PETH** (peri-event time histograms)
-- **Auto-labeling with reasons** for every unit, plus a trainable **Elman-RNN unit identifier** — and *teacher labels always win over the model*
-- While the desktop app is open, agents talk to it directly at `http://127.0.0.1:8765` — they reuse the file you've already loaded instead of re-parsing gigabytes
+The same screen, named:
+
+![Layout of the desktop reviewer: channels on the left, PCA and waveforms above PETH and ISI, units above LFP.](docs/assets/desktop-layout.svg)
+
+- **Channels** is a sheet: Good, MUA, Noise, unit count, and waveform count. The selected row is highlighted, and that electrode is what every other panel shows.
+- **PCA** is 2D or 3D. The selected tab is highlighted. A good unit keeps one color on the plot and in the unit list. Noise is grey.
+- **Waveforms** draws up to 200 snippets per unit. An export can include every snippet.
+- **ISI** marks 2 ms with a dashed line. Scroll on the plot to widen the time axis.
+- **PETH** uses every spike of the selected unit, aligned to the chosen TTL.
+- **LFP** follows the electrode number, so SPK16 opens FP16. Wideband and high-pass streams are available when the file has them.
+- Label with **Good**, **Mua**, or **Noise**. Shift+click several rows, then **Combine selected**.
+- **Train on this channel** updates the named identifier. Labels you saved by hand stay in place.
+- While this window is open, agents use `http://127.0.0.1:8765` and reuse the file already loaded.
 
 ### 🌐 Web UI
 A browser interface (FastAPI + a single-page UI) with timeline, waveform, feature-space and QC views — try the static demo at **[spikesort-studio.vercel.app](https://spikesort-studio.vercel.app)**. The demo runs in your browser; real sorting always runs locally, next to your data.

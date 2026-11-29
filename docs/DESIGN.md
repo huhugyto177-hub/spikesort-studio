@@ -1,5 +1,9 @@
 # Design — SpikeSort Studio
 
+The current application is the desktop reviewer described in the [README](../README.md). This note keeps the earlier design for the sorting engine, the quality metrics, and the agent tools.
+
+
+
 ## 1. What Offline Sorter does well (to keep)
 From Plexon OFS v4 (verified 2026-11-27):
 - 2D/3D feature space (PCA, peak, valley, energy, FWHM + 20 features), manual + auto + template sorting
