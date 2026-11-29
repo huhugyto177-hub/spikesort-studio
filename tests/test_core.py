@@ -1,3 +1,4 @@
+"""Checks for the synthetic recording used by the desktop demo."""
 import sys; sys.path.insert(0, "src")
 from spikesort.core import make_synthetic, compute_quality_metrics, list_units, merge_units, label_units
 

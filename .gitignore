@@ -11,3 +11,6 @@ data/
 *.nwb
 *.plx
 *.pl2
+
+# Labels, the open session, and identifier weights stay on this machine
+annotations/

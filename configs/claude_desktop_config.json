@@ -1,1 +1,9 @@
-{"mcpServers":{"spikesort-studio":{"args":["-m","spikesort.mcp_server"],"command":"python","env":{}}}}
+{
+  "mcpServers": {
+    "spikesort-studio": {
+      "command": "python",
+      "args": ["-m", "spikesort.mcp_server"],
+      "env": {}
+    }
+  }
+}
